@@ -127,6 +127,8 @@ class ServiceLecture : MediaSessionService() {
             .build()
         // La minuterie d'extinction, programmée par l'écran : à l'échéance, la pause.
         Extinction.arret = { session?.player?.pause() }
+        // La dernière minute, le son descend ; pas pendant un réveil, qui règle lui-même son volume.
+        Extinction.fondu = { v -> if (!reveilEnCours) session?.player?.volume = v }
         // Un autre réseau pendant la lecture : le serveur sera recherché à la poussée suivante.
         Reseau.surveiller(this)
         // Le réseau qui revient : une lecture tombée sur la coupure repart.
@@ -144,6 +146,7 @@ class ServiceLecture : MediaSessionService() {
         main.removeCallbacks(toutesLesDixSecondes)
         Extinction.annuler()
         Extinction.arret = null
+        Extinction.fondu = null
         Widget.mettreAJour(this, DerniereEcoute.nom(this), null, enLecture = false)
         Reseau.surRetour = null
         Reseau.laisser()
@@ -494,7 +497,8 @@ class ServiceLecture : MediaSessionService() {
         parDessus = null
         arreterLaCloche(reprendre = false)
         // Quelque chose s'écoute déjà, hors réveil : on n'y touche pas avant l'heure, puis la sonnerie par-dessus.
-        if (!reveilEnCours && p.currentMediaItem != null && p.playWhenReady && p.playbackState != Player.STATE_IDLE) {
+        // Ce qui joue vraiment : un podcast fini dans la nuit, ou un flux resté à charger, n'est pas une écoute.
+        if (!reveilEnCours && p.currentMediaItem != null && p.isPlaying) {
             Log.i(Fichiers.JOURNAL, "alarme : une écoute en cours, la sonnerie du téléphone à l'heure dite, par-dessus")
             parDessus = alarme
             main.postDelayed(sonnerParDessus, (heureDite - System.currentTimeMillis()).coerceIn(0L, 2 * Reveil.AVANCE_MS))
@@ -828,6 +832,11 @@ class ServiceLecture : MediaSessionService() {
 
     private val finDuReveil = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Un geste pendant la descente du son de la minuterie (pause, relance) : on est réveillé, elle s'efface.
+            if (Extinction.enFondu && !reveilEnCours) {
+                Log.i(Fichiers.JOURNAL, "minuterie : un geste pendant la descente du son, annulée")
+                Extinction.annuler()
+            }
             // Une pause qui ne vient de personne (casque parti ailleurs, autre application) : le réveil continue.
             if (!playWhenReady && reveilEnCours && pausesIgnorees < PAUSES_IGNOREES_MAX &&
                 (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
@@ -862,6 +871,8 @@ class ServiceLecture : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Une autre station pendant la descente du son : la minuterie s'efface, le son revient.
+            if (Extinction.enFondu && !reveilEnCours && reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) Extinction.annuler()
             if (mediaItem?.mediaId != idQuiSonne && mediaItem?.mediaId != ID_SONNERIE) finirLeReveil()
         }
     }

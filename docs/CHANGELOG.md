@@ -3,6 +3,18 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-11-30 — 060 · Le réveil après un podcast fini dans la nuit
+
+Un podcast lu jusqu'au bout dans la nuit passait pour une écoute en cours :
+l'alarme faisait partir la sonnerie du téléphone au plein, au lieu de sa
+station en montée progressive. Seul ce qui joue vraiment compte désormais.
+
+## 2026-11-27 — 059 · La minuterie d'extinction en fondu
+
+La dernière minute de la minuterie, le son descend jusqu'au silence avant
+la pause, puis revient à son niveau pour la prochaine écoute. Un geste
+pendant la descente annule la minuterie.
+
 ## 2026-11-27 — 058 · La liste de lecture lisible, et le lecteur sur deux rangs
 
 Un « + » au bout de chaque épisode, plein quand il est à la suite, comme
