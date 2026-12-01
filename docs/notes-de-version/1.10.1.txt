@@ -1,0 +1,17 @@
+[FR] Minuterie en douceur, réveil plus fiable
+
+Minuterie :
+La dernière minute, le son baisse jusqu'au silence avant la pause, puis revient à son niveau pour la prochaine écoute.
+Une action pendant la baisse annule la minuterie.
+
+Réveil :
+Bug corrigé : après un podcast écouté en s'endormant, l'alarme faisait sonner le téléphone au plein volume au lieu de sa station en montée progressive.
+
+[EN] Gentler sleep timer, more reliable alarm
+
+Sleep timer:
+In the last minute, the sound fades to silence before the pause, then comes back to its level for the next listen.
+Any action during the fade cancels the timer.
+
+Alarm:
+Bug fixed: after a podcast played while falling asleep, the alarm rang the phone at full volume instead of its station with the gradual rise.
