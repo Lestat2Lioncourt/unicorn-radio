@@ -1,0 +1,29 @@
+[FR] Égaliseur par station, jours fériés, recherche titres
+
+Son :
+Ajout du gain de −12 à +12 dB dans l'égaliseur
+Sauvegarde possible de l'égaliseur par station
+Ces réglages sont dans le fichier d'export, et l'import les donne aux stations qui n'en ont pas.
+
+Réveil :
+Une case « Jours fériés français » parmi les jours : cochée, le réveil sonne les jours fériés, décochée, il ne sonne pas.
+Les réveils déjà réglés reprennent le choix du dimanche : un réveil du lundi au vendredi ne sonne plus les jours fériés.
+
+Titres :
+« Chercher dans… » sur un titre aimé ou sur un morceau précédent ouvre sa recherche dans une appli de musique installée (Amazon Music, Apple Music, Deezer, Qobuz, SoundCloud, Spotify, Tidal, YouTube Music) ou sur le web, sans couper la radio.
+Bug corrigé : plusieurs appuis rapides ouvraient « Précédemment » plusieurs fois.
+
+[EN] Per-station equalizer, public holidays, song search
+
+Sound:
+Added a −12 to +12 dB gain in the equalizer
+The equalizer can be saved per station
+These settings are in the export file, and importing gives them to stations that have none.
+
+Alarm:
+A "French public holidays" box among the days: checked, the alarm rings on public holidays; unchecked, it doesn't.
+Alarms already set take Sunday's choice: a Monday-to-Friday alarm no longer rings on public holidays.
+
+Songs:
+"Search in…" on a liked song or a previous song opens its search in an installed music app (Amazon Music, Apple Music, Deezer, Qobuz, SoundCloud, Spotify, Tidal, YouTube Music) or on the web, without stopping the radio.
+Bug fixed: several quick taps opened "Previously" several times.
