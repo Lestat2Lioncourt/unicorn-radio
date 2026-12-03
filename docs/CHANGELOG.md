@@ -3,6 +3,28 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-02 — 063 · Chercher un titre aimé dans une appli de musique
+
+« Chercher dans… », sur un titre aimé : les applis de musique installées
+(Amazon Music, Apple Music, Deezer, Qobuz, SoundCloud, Spotify, Tidal,
+YouTube Music), la dernière en tête, ou le web. L'appli s'ouvre sur sa
+recherche, sans couper la radio. « Toujours celle-ci » évite le choix. Le même menu
+par un appui long dans « Précédemment » ; après, on revient à la liste.
+
+## 2026-12-02 — 062 · Les jours fériés, une case parmi les jours
+
+« Jours fériés français », huitième case des jours d'un réveil : cochée, il sonne
+un jour férié, décochée, non, quel que soit le jour de la semaine. Les
+fêtes françaises, calculées sur le téléphone. Les alarmes d'avant prennent
+la valeur de dimanche.
+
+## 2026-12-01 — 061 · L'égaliseur par station, et un gain
+
+Un gain sur l'ensemble dans l'égaliseur, de −12 à +12 dB. « Pour cette
+station seulement » garde l'égaliseur et le gain de la station qui joue :
+ils reviennent dès qu'elle rejoue, le réglage général ailleurs. Ces
+réglages voyagent dans le fichier d'export.
+
 ## 2026-11-30 — 060 · Le réveil après un podcast fini dans la nuit
 
 Un podcast lu jusqu'au bout dans la nuit passait pour une écoute en cours :

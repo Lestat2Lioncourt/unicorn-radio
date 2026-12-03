@@ -49,7 +49,7 @@
     <string name="langue">Language</string>
     <string name="serveur">Server</string>
     <string name="serveur_menu">Server…</string>
-    <string name="serveur_explication">Pair this phone with your Unicorn-TV: its favourites and folders replace the files here, and stay in step with it.</string>
+    <string name="serveur_explication">Pair this phone with your server: its favourites and folders replace the files here, and stay in step with it.</string>
     <string name="scanner_qr">Scan the QR code</string>
     <string name="ou_a_la_main">Or by hand, with the address and the code shown next to the QR code:</string>
     <string name="adresse_indice" translatable="false">http://192.168.1.20:3000</string>
@@ -60,7 +60,7 @@
     <string name="serveur_injoignable">Server unreachable</string>
     <string name="code_inconnu">Unknown or expired code</string>
     <string name="trop_d_essais">Too many attempts: wait ten minutes</string>
-    <string name="qr_pas_un_appariement">This QR code is not a Unicorn-TV pairing code</string>
+    <string name="qr_pas_un_appariement">This QR code is not a pairing code</string>
     <string name="camera_refusee">Without the camera, type the address and the code.</string>
     <string name="serveur_apparie_titre">Paired with %s</string>
     <string name="serveur_utilisateur">User: %s</string>
@@ -80,7 +80,7 @@
     <string name="raison_delai">no answer in five seconds</string>
     <string name="raison_refusee">connection refused</string>
     <string name="raison_adresse_inconnue">unknown address</string>
-    <string name="raison_pas_unicorn_tv">not a Unicorn-TV</string>
+    <string name="raison_pas_unicorn_tv">not the right kind of server</string>
     <string name="raison_autre_serveur">another server, %s</string>
     <string name="raison_aucune_adresse">no address</string>
     <string name="champs_vides">Type the address and the code.</string>
@@ -156,6 +156,8 @@
     <string name="reveil_heure">Alarm time</string>
     <string name="reveil_jours">Days</string>
     <string name="reveil_une_fois">once</string>
+    <string name="reveil_feries">French public holidays</string>
+    <string name="reveil_feries_court">hol.</string>
     <string name="reveil_permission">Android must allow alarms and reminders for Unicorn-Radio.</string>
     <string name="reveil_programme">Alarm set: %1$s</string>
     <string name="compte_menu">Countdown…</string>
@@ -231,7 +233,7 @@
     <string name="invitation_fermer">Close</string>
     <string name="a_propos">About</string>
     <string name="code_source">Source code</string>
-    <string name="a_propos_texte">Web radios and podcasts: search the free Radio Browser directory and the podcast directory, keep favourites and folders, listen in the background, download episodes.\n\nNo account, no sign-in. No data collection: the app sends nothing about you. It only talks to Radio Browser (which counts anonymously how often each station is played), to the podcast directory, to the stations and podcasts you play, to GitHub for updates, and to your Unicorn-TV server if you pair one.\n\nFree software, GPL-3.0 licence.\n© 2026 Lestat2Lioncourt</string>
+    <string name="a_propos_texte">Web radios and podcasts: search the free Radio Browser directory and the podcast directory, keep favourites and folders, listen in the background, download episodes.\n\nNo account, no sign-in. No data collection: the app sends nothing about you. It only talks to Radio Browser (which counts anonymously how often each station is played), to the podcast directory, to the stations and podcasts you play, to GitHub for updates, and to your server if you pair one.\n\nFree software, GPL-3.0 licence.\n© 2026 Lestat2Lioncourt</string>
     <plurals name="invitation_telechargements">
         <item quantity="one">Already downloaded %d time</item>
         <item quantity="other">Already downloaded %d times</item>
@@ -262,6 +264,11 @@
     <string name="titres_aimes">Liked titles</string>
     <string name="titres_aimes_rien">No liked titles yet.\n\nWhile a station plays, tap the heart next to the title it announces. In “Previously”, tap a past title to like it.</string>
     <string name="chercher_sur_le_web">Search the web</string>
+    <string name="chercher_dans">Search in…</string>
+    <string name="chercher_dans_x">Search in %s</string>
+    <string name="chercher_ailleurs">Search in another app…</string>
+    <string name="sur_le_web">On the web</string>
+    <string name="toujours_celle_ci">Always this one</string>
     <string name="partager">Share…</string>
     <string name="copier_le_titre">Copy</string>
     <string name="titre_copie">Title copied</string>
@@ -277,7 +284,7 @@
         <item quantity="other">%d episodes removed from the playlist</item>
     </plurals>
     <string name="precedemment_rien">Nothing yet: the titles the station announces pile up here while you listen.</string>
-    <string name="precedemment_indice">Tap a title to like it, or to unlike it.</string>
+    <string name="precedemment_indice">Tap a title to like it, or to unlike it. Long press: search, share or copy it.</string>
     <string name="liste_de_lecture">Playlist</string>
     <string name="lire_ensuite">Play next</string>
     <string name="retirer_de_la_file">Remove from the queue</string>
@@ -317,6 +324,10 @@
     <string name="eq_titre">Equalizer</string>
     <string name="eq_activer">Equalizer on</string>
     <string name="eq_prereglage">Preset: %s</string>
+    <string name="eq_pour_station">For “%s” only</string>
+    <string name="eq_gain">Gain</string>
+    <string name="eq_db">%s dB</string>
+    <string name="eq_importes">, %d equalizer settings</string>
     <string name="eq_prereglages">Presets</string>
     <string name="eq_plat">Flat</string>
     <string name="eq_rock">Rock</string>

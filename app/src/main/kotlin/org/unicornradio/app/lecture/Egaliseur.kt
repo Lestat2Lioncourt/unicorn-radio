@@ -10,17 +10,26 @@ import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.tanh
 
 /**
- * L'égaliseur : dix bandes, de 31 Hz à 16 kHz, de −12 à +12 dB, des
- * préréglages et les siens sous un nom. Le son est traité dans le lecteur
- * de l'application (`Processeur`, posé dans la chaîne audio de Media3 par
- * le service), pas par l'égaliseur d'Android, dont le nombre de bandes
- * change d'un téléphone à l'autre.
+ * L'égaliseur : dix bandes, de 31 Hz à 16 kHz, de −12 à +12 dB, un gain
+ * de −12 à +12 dB sur l'ensemble, des préréglages et les siens sous un nom.
+ * Le son est traité dans le lecteur de l'application (`Processeur`, posé
+ * dans la chaîne audio de Media3 par le service), pas par l'égaliseur
+ * d'Android, dont le nombre de bandes change d'un téléphone à l'autre.
+ *
+ * Un réglage général, et, pour les stations qu'on veut, un réglage à elles
+ * (« Pour cette station ») : il s'applique dès qu'elle joue, le général
+ * ailleurs. Ce qu'on règle va au réglage de la station qui joue si elle en
+ * a un, au général sinon. Les épisodes prennent le général.
  *
  * Le service et l'écran vivent dans le même processus : ce qu'on règle
  * ici est lu par le fil audio à la mémoire tampon suivante.
@@ -30,6 +39,8 @@ object Egaliseur {
     /** Les fréquences centrales, en Hz. */
     val FREQUENCES = intArrayOf(31, 62, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000)
     const val MAX_DB = 12
+    /** Le gain sur l'ensemble, de −12 à +12 dB. */
+    const val MAX_GAIN = 12
 
     /** Un préréglage : le nom (une clef pour ceux de l'application, le nom tapé pour les siens) et les gains. */
     class Prereglage(val nom: String, val gains: IntArray, val aSoi: Boolean)
@@ -46,6 +57,9 @@ object Egaliseur {
     )
     const val PERSO = "perso"
 
+    /** Un réglage complet : celui de tout le monde, ou celui d'une station. */
+    private class Reglage(val actif: Boolean, val gains: IntArray, val choisi: String, val gain: Int)
+
     @Volatile var actif = false
         private set
     @Volatile var gains = IntArray(FREQUENCES.size)
@@ -53,9 +67,24 @@ object Egaliseur {
     /** Le préréglage choisi : une clef de `PREREGLAGES`, `PERSO`, ou le nom d'un des siens. */
     @Volatile var choisi = "plat"
         private set
+    /** Le gain sur l'ensemble, en dB. */
+    @Volatile var gain = 0
+        private set
     /** Monte à chaque changement : le fil audio recalcule ses filtres. */
     @Volatile var version = 0
         private set
+
+    /** La station qui joue (son identifiant, son nom), `null` pour un épisode ou rien. */
+    @Volatile var station: String? = null
+        private set
+    @Volatile var nomStation: String? = null
+        private set
+    /** Vrai quand la station qui joue a son propre réglage : c'est lui qu'on voit et qu'on règle. */
+    @Volatile var pourLaStation = false
+        private set
+
+    /** Les réglages des stations, par identifiant. */
+    private var parStation = HashMap<String, Reglage>()
 
     private var charge = false
 
@@ -64,12 +93,40 @@ object Egaliseur {
     @Synchronized
     fun charger(ctx: Context) {
         if (charge) return
-        val p = prefs(ctx)
-        actif = p.getBoolean("actif", false)
-        gains = lireGains(p.getString("gains", null)) ?: IntArray(FREQUENCES.size)
-        choisi = p.getString("choisi", "plat") ?: "plat"
+        parStation = lireLesStations(prefs(ctx).getString("stations", null))
         charge = true
+        appliquer(ctx)
+    }
+
+    /** Le réglage de la station qui joue, s'il y en a un, sinon le général, devient celui qu'on entend. */
+    private fun appliquer(ctx: Context) {
+        val r = station?.let { parStation[it] } ?: general(ctx)
+        pourLaStation = station?.let { parStation.containsKey(it) } == true
+        actif = r.actif
+        gains = r.gains.copyOf()
+        choisi = r.choisi
+        gain = r.gain
         version++
+    }
+
+    private fun general(ctx: Context): Reglage {
+        val p = prefs(ctx)
+        return Reglage(
+            p.getBoolean("actif", false),
+            lireGains(p.getString("gains", null)) ?: IntArray(FREQUENCES.size),
+            p.getString("choisi", "plat") ?: "plat",
+            p.getInt("gain", 0).coerceIn(-MAX_GAIN, MAX_GAIN),
+        )
+    }
+
+    /** Le service, à chaque station ou épisode qui commence : `null` hors d'une station. */
+    @Synchronized
+    fun surLaStation(ctx: Context, uuid: String?, nom: String?) {
+        if (!charge) charger(ctx)
+        if (uuid == station) return
+        station = uuid
+        nomStation = nom
+        appliquer(ctx)
     }
 
     private fun lireGains(texte: String?): IntArray? {
@@ -78,21 +135,50 @@ object Egaliseur {
         return morceaux.map { it.coerceIn(-MAX_DB, MAX_DB) }.toIntArray()
     }
 
+    private fun lireLesStations(texte: String?): HashMap<String, Reglage> {
+        val o = try { JSONObject(texte ?: "{}") } catch (e: Exception) { JSONObject() }
+        val lus = HashMap<String, Reglage>()
+        for (uuid in o.keys()) {
+            val r = o.optJSONObject(uuid) ?: continue
+            val g = lireGains(r.optString("gains")) ?: continue
+            lus[uuid] = Reglage(r.optBoolean("actif", true), g, r.optString("choisi", PERSO), r.optInt("gain", 0).coerceIn(-MAX_GAIN, MAX_GAIN))
+        }
+        return lus
+    }
+
+    private fun ecrireLesStations(ctx: Context) {
+        val o = JSONObject()
+        for ((uuid, r) in parStation) {
+            o.put(uuid, JSONObject().put("actif", r.actif).put("gains", r.gains.joinToString(",")).put("choisi", r.choisi).put("gain", r.gain))
+        }
+        prefs(ctx).edit().putString("stations", o.toString()).apply()
+    }
+
+    /** Ce qu'on entend est gardé là où il vit : le réglage de la station qui joue, ou le général. */
     private fun enregistrer(ctx: Context) {
-        prefs(ctx).edit()
-            .putBoolean("actif", actif)
-            .putString("gains", gains.joinToString(","))
-            .putString("choisi", choisi)
-            .apply()
+        val uuid = station
+        if (pourLaStation && uuid != null) {
+            parStation[uuid] = Reglage(actif, gains.copyOf(), choisi, gain)
+            ecrireLesStations(ctx)
+        } else {
+            prefs(ctx).edit()
+                .putBoolean("actif", actif)
+                .putString("gains", gains.joinToString(","))
+                .putString("choisi", choisi)
+                .putInt("gain", gain)
+                .apply()
+        }
         version++
     }
 
+    @Synchronized
     fun activer(ctx: Context, oui: Boolean) {
         actif = oui
         enregistrer(ctx)
     }
 
     /** Une bande bougée à la main : le réglage devient « perso », gardé comme tel. */
+    @Synchronized
     fun regler(ctx: Context, bande: Int, db: Int) {
         val g = gains.copyOf()
         g[bande] = db.coerceIn(-MAX_DB, MAX_DB)
@@ -102,10 +188,34 @@ object Egaliseur {
         enregistrer(ctx)
     }
 
+    /** Le gain sur l'ensemble : pour une station enregistrée trop bas ou trop fort. */
+    @Synchronized
+    fun reglerLeGain(ctx: Context, db: Int) {
+        gain = db.coerceIn(-MAX_GAIN, MAX_GAIN)
+        enregistrer(ctx)
+    }
+
+    @Synchronized
     fun choisir(ctx: Context, p: Prereglage) {
         gains = p.gains.copyOf()
         choisi = p.nom
         enregistrer(ctx)
+    }
+
+    /**
+     * « Pour cette station » : coché, le réglage qu'on entend devient celui
+     * de la station qui joue ; décoché, elle l'oublie et reprend le général.
+     */
+    @Synchronized
+    fun pourCetteStation(ctx: Context, oui: Boolean) {
+        val uuid = station ?: return
+        if (oui) {
+            parStation[uuid] = Reglage(actif, gains.copyOf(), choisi, gain)
+        } else {
+            parStation.remove(uuid)
+        }
+        ecrireLesStations(ctx)
+        appliquer(ctx)
     }
 
     /** « Perso » : le dernier réglage fait à la main, plat s'il n'y en a pas. */
@@ -123,6 +233,7 @@ object Egaliseur {
     }
 
     /** Enregistrer le réglage actuel sous un nom ; le même nom remplace. */
+    @Synchronized
     fun enregistrerSous(ctx: Context, nom: String) {
         val siens = lesSiens(ctx).filter { it.nom != nom } + Prereglage(nom, gains.copyOf(), true)
         ecrireLesSiens(ctx, siens)
@@ -130,6 +241,7 @@ object Egaliseur {
         enregistrer(ctx)
     }
 
+    @Synchronized
     fun supprimer(ctx: Context, nom: String) {
         ecrireLesSiens(ctx, lesSiens(ctx).filter { it.nom != nom })
         if (choisi == nom) { choisi = PERSO; prefs(ctx).edit().putString("perso", gains.joinToString(",")).apply(); enregistrer(ctx) }
@@ -139,6 +251,82 @@ object Egaliseur {
         val a = JSONArray()
         siens.forEach { a.put(JSONObject().put("nom", it.nom).put("gains", it.gains.joinToString(","))) }
         prefs(ctx).edit().putString("siens", a.toString()).apply()
+    }
+
+    // ---- Le fichier d'échange ----
+
+    /**
+     * La clef `egaliseurs` de la section : le réglage de chacune de ces
+     * stations qui en a un, allumé. Les fréquences vont avec les gains : un
+     * lecteur qui a d'autres bandes s'y retrouve.
+     */
+    @Synchronized
+    fun pourLExport(ctx: Context, uuids: Set<String>): JSONArray {
+        if (!charge) charger(ctx)
+        val a = JSONArray()
+        for ((uuid, r) in parStation) {
+            if (uuid !in uuids || !r.actif) continue
+            a.put(
+                JSONObject()
+                    .put("station_uuid", uuid)
+                    .put("frequences", JSONArray(FREQUENCES.toList()))
+                    .put("gains", JSONArray(r.gains.toList()))
+                    .put("gain", r.gain),
+            )
+        }
+        return a
+    }
+
+    /**
+     * Les réglages d'un fichier importé : comme pour le reste, rien n'est
+     * effacé, une station qui a déjà le sien le garde. Rend le nombre de
+     * réglages ajoutés.
+     */
+    @Synchronized
+    fun importer(ctx: Context, tableau: JSONArray?): Int {
+        if (tableau == null || tableau.length() == 0) return 0
+        if (!charge) charger(ctx)
+        var ajoutes = 0
+        for (i in 0 until tableau.length()) {
+            val o = tableau.optJSONObject(i) ?: continue
+            val uuid = o.optString("station_uuid").ifBlank { null } ?: continue
+            if (parStation.containsKey(uuid)) continue
+            val g = o.optJSONArray("gains") ?: continue
+            val f = o.optJSONArray("frequences")
+            val lus = (0 until g.length()).map { g.optDouble(it, 0.0) }
+            val freqs = if (f != null && f.length() == lus.size) (0 until f.length()).map { f.optDouble(it, 0.0) }
+            else if (lus.size == FREQUENCES.size) FREQUENCES.map { it.toDouble() }
+            else continue
+            if (lus.isEmpty() || freqs.any { it <= 0.0 }) continue
+            val gains = reechantillonner(lus, freqs).map { it.roundToInt().coerceIn(-MAX_DB, MAX_DB) }.toIntArray()
+            val gain = o.optDouble("gain", 0.0).roundToInt().coerceIn(-MAX_GAIN, MAX_GAIN)
+            parStation[uuid] = Reglage(true, gains, PERSO, gain)
+            ajoutes++
+        }
+        if (ajoutes > 0) {
+            ecrireLesStations(ctx)
+            appliquer(ctx)
+        }
+        return ajoutes
+    }
+
+    /**
+     * Des gains donnés sur d'autres fréquences, lus sur les nôtres : droite
+     * entre deux points voisins, sur l'échelle logarithmique des fréquences ;
+     * au-delà des bords, la valeur du bord.
+     */
+    private fun reechantillonner(gains: List<Double>, freqs: List<Double>): List<Double> {
+        val points = freqs.zip(gains).sortedBy { it.first }
+        return FREQUENCES.map { cible ->
+            val x = ln(cible.toDouble())
+            if (x <= ln(points.first().first)) return@map points.first().second
+            if (x >= ln(points.last().first)) return@map points.last().second
+            val j = points.indexOfFirst { ln(it.first) >= x }
+            val (f0, g0) = points[j - 1]
+            val (f1, g1) = points[j]
+            val a = ln(f0); val b = ln(f1)
+            if (b == a) g1 else g0 + (g1 - g0) * (x - a) / (b - a)
+        }
     }
 
     // ---- Le calcul ----
@@ -185,13 +373,17 @@ object Egaliseur {
      * Dans la chaîne audio du lecteur : du PCM 16 bits, filtré bande par
      * bande, canal par canal. Coupé, il recopie tel quel. Un gain d'entrée
      * baisse le tout d'autant que la bande la plus poussée, pour ne pas
-     * saturer ; ce qui dépasserait encore est écrêté.
+     * saturer, puis applique le gain sur l'ensemble. Le gain poussé, ce qui
+     * dépasserait est arrondi en douceur près du plafond plutôt qu'écrêté
+     * net : une station déjà forte ne grésille pas. Sinon, écrêté.
      */
     @UnstableApi
     class Processeur : BaseAudioProcessor() {
         private var vue = -1
         private var filtres: Array<DoubleArray> = emptyArray()
         private var preampli = 1.0
+        /** Un gain poussé : les crêtes s'arrondissent près du plafond ; sinon, rien ne change au son. */
+        private var arrondir = false
         private var enService = false
         /** L'état des filtres : par canal, par bande, x1 x2 y1 y2. */
         private var etat = Array(0) { DoubleArray(0) }
@@ -209,12 +401,13 @@ object Egaliseur {
             vue = version
             val taux = inputAudioFormat.sampleRate
             val g = gains
-            enService = actif && g.any { it != 0 }
+            enService = actif && (g.any { it != 0 } || gain != 0)
             filtres = Array(FREQUENCES.size) { i ->
                 if (g[i] == 0 || FREQUENCES[i] >= taux / 2) doubleArrayOf(1.0, 0.0, 0.0, 0.0, 0.0)
                 else coefficients(FREQUENCES[i].toDouble(), g[i].toDouble(), taux)
             }
-            preampli = 10.0.pow(-max(0, g.maxOrNull() ?: 0) / 20.0)
+            preampli = 10.0.pow((gain - max(0, g.maxOrNull() ?: 0)) / 20.0)
+            arrondir = gain > 0
         }
 
         override fun queueInput(entree: ByteBuffer) {
@@ -242,7 +435,7 @@ object Egaliseur {
                     s[1] = s[0]; s[0] = x; s[3] = s[2]; s[2] = y
                     x = y
                 }
-                val v = x.coerceIn(-32768.0, 32767.0).toInt().toShort()
+                val v = (if (arrondir) adoucir(x) else x).coerceIn(-32768.0, 32767.0).toInt().toShort()
                 sortie.putShort(v)
                 canal = if (canal + 1 == canaux) 0 else canal + 1
             }
@@ -262,6 +455,18 @@ object Egaliseur {
             etat = Array(0) { DoubleArray(0) }
             vue = -1
         }
+    }
+
+    /** Le seuil d'où l'on arrondit, aux trois quarts du plafond. */
+    private const val SEUIL = 0.75 * 32767.0
+
+    /** Sous le seuil, tel quel ; au-dessus, une courbe qui tend vers le plafond sans jamais le passer. */
+    private fun adoucir(x: Double): Double {
+        val a = abs(x)
+        if (a <= SEUIL) return x
+        val marge = 32767.0 - SEUIL
+        val y = SEUIL + marge * tanh((a - SEUIL) / marge)
+        return if (x < 0) -y else y
     }
 
     /** « +3 », « 0 », « −2 » : la valeur d'une bande. */

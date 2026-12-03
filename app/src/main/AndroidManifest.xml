@@ -38,6 +38,18 @@
 
     <!-- La raison d'etre du projet : les flux des stations sont, pour la
          plupart, en http simple. Une application a le droit de le dire. -->
+    <!-- Les applis de musique ou chercher un titre aime : savoir lesquelles sont installees. -->
+    <queries>
+        <package android:name="com.amazon.mp3" />
+        <package android:name="com.apple.android.music" />
+        <package android:name="deezer.android.app" />
+        <package android:name="com.qobuz.music" />
+        <package android:name="com.soundcloud.android" />
+        <package android:name="com.spotify.music" />
+        <package android:name="com.aspiro.tidal" />
+        <package android:name="com.google.android.apps.youtube.music" />
+    </queries>
+
     <application
         android:name=".UnicornRadio"
         android:allowBackup="true"

@@ -70,6 +70,7 @@ import org.unicornradio.app.fichier.Fichiers
 import org.unicornradio.app.fichier.LectureFichier
 import org.unicornradio.app.lecture.Extinction
 import org.unicornradio.app.lecture.Precedents
+import org.unicornradio.app.lecture.Musique
 import org.unicornradio.app.lecture.TitresAimes
 import org.unicornradio.app.lecture.ServiceLecture
 import org.unicornradio.app.lecture.versElement
@@ -819,8 +820,12 @@ class MainActivity : AppCompatActivity() {
     private fun importer(uri: Uri) {
         lifecycleScope.launch {
             try {
+                var reglages = 0
                 val (stations, podcasts) = withContext(Dispatchers.IO) {
-                    val lue = fichiers.lire(uri)
+                    var texte: String? = null
+                    val lue = fichiers.lire(uri) { texte = it }
+                    // Les réglages d'égaliseur par station : gardés sur le téléphone seul, hors du serveur.
+                    reglages = texte?.let { org.unicornradio.app.lecture.Egaliseur.importer(this@MainActivity, LectureFichier.egaliseurs(it)) } ?: 0
                     // Les podcasts nouveaux sans image, ceux d'un fichier OPML : leur flux est lu pour l'image et l'auteur.
                     val aCompleter = lue.podcasts.filter { it.image == null && !maListe.estSuivi(it.flux) }
                     val racine = if (aCompleter.isEmpty()) lue else {
@@ -835,7 +840,9 @@ class MainActivity : AppCompatActivity() {
                     }
                     maListe.verser(racine, journal.takeIf { serveur.apparie })
                 }
-                Toast.makeText(this@MainActivity, getString(R.string.liste_importee, stations, podcasts), Toast.LENGTH_LONG).show()
+                val message = getString(R.string.liste_importee, stations, podcasts) +
+                    (if (reglages > 0) getString(R.string.eq_importes, reglages) else "")
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                 if (modeRecherche) quitterLaRecherche(sansAfficher = true)
                 charger()
                 if (serveur.apparie) tirer()
@@ -866,6 +873,18 @@ class MainActivity : AppCompatActivity() {
         return s.put("favoris", JSONArray()).put("dossiers", gardes).put("podcasts", JSONArray())
     }
 
+    /** Les stations d'une section, favoris et dossiers. */
+    private fun uuidsDe(section: JSONObject): Set<String> {
+        val uuids = HashSet<String>()
+        fun lire(tableau: JSONArray?) {
+            for (i in 0 until (tableau?.length() ?: 0)) tableau?.optJSONObject(i)?.optString("station_uuid")?.ifBlank { null }?.let(uuids::add)
+        }
+        lire(section.optJSONArray("favoris"))
+        val dossiers = section.optJSONArray("dossiers")
+        for (i in 0 until (dossiers?.length() ?: 0)) lire(dossiers?.optJSONObject(i)?.optJSONArray("stations"))
+        return uuids
+    }
+
     /** Le dossier à exporter, le temps que l'utilisateur choisisse où ; `null` pour toute ma liste. */
     private var cheminAExporter: List<String>? = null
 
@@ -892,6 +911,9 @@ class MainActivity : AppCompatActivity() {
             try {
                 val n = withContext(Dispatchers.IO) {
                     val section = sectionDe(chemin) ?: throw IOException("rien à exporter")
+                    // Les réglages d'égaliseur des stations exportées, celles qui en ont un.
+                    val reglages = org.unicornradio.app.lecture.Egaliseur.pourLExport(this@MainActivity, uuidsDe(section))
+                    if (reglages.length() > 0) section.put("egaliseurs", reglages)
                     val texte = EcritureFichier.enveloppe(section)
                     contentResolver.openOutputStream(uri, "wt")?.use { it.write(texte.toByteArray(Charsets.UTF_8)) }
                         ?: throw IOException("impossible d'écrire")
@@ -2016,12 +2038,14 @@ class MainActivity : AppCompatActivity() {
 
     /** Les jours ; aucun, une seule fois. */
     private fun choisirLesJours(avant: Set<Int>, annuler: () -> Unit = {}, suite: (Set<Int>) -> Unit) {
-        val jours = reveil.JOURS
+        // Les sept jours, puis les fériés, une case comme les autres.
+        val jours = reveil.JOURS + reveil.FERIES
         val noms = java.text.DateFormatSymbols.getInstance(resources.configuration.locales[0]).weekdays
         val coches = jours.map { it in avant }.toBooleanArray()
+        val libelles = jours.map { if (it == reveil.FERIES) getString(R.string.reveil_feries) else noms[it].replaceFirstChar { c -> c.titlecase() } }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.reveil_jours)
-            .setMultiChoiceItems(jours.map { noms[it].replaceFirstChar { c -> c.titlecase() } }.toTypedArray(), coches) { _, i, oui -> coches[i] = oui }
+            .setMultiChoiceItems(libelles.toTypedArray(), coches) { _, i, oui -> coches[i] = oui }
             .setNegativeButton(R.string.annuler) { _, _ -> annuler() }
             .setPositiveButton(R.string.valider) { _, _ -> suite(jours.filterIndexed { i, _ -> coches[i] }.toSet()) }
             .show()
@@ -2868,7 +2892,11 @@ class MainActivity : AppCompatActivity() {
      * trois secondes. Le titre en cours n'y est pas, il est déjà sous le nom.
      */
     private fun montrerLesPrecedents(uuid: String, nom: String, enCours: String?) {
+        // Un seul « Précédemment » : les appuis pendant l'attente du serveur, ou fenêtre ouverte, ne font rien.
+        if (precedentsOuverts) return
+        precedentsOuverts = true
         lifecycleScope.launch {
+          try {
             val tous = withContext(Dispatchers.IO) {
                 val locaux = Precedents.pour(this@MainActivity, uuid)
                 val adresse = serveur.adresseActive
@@ -2902,12 +2930,26 @@ class MainActivity : AppCompatActivity() {
                         lignes[i] = ligne(tous[i])
                         adaptateur.notifyDataSetChanged()
                     }
+                    // Le menu du titre, comme pour un titre aimé ; la liste reste ouverte derrière.
+                    setOnItemLongClickListener { _, _, i, _ ->
+                        menuDuTitre(tous[i].titre, retirer = null, ensuite = {})
+                        true
+                    }
                 }
                 boite.setMessage(R.string.precedemment_indice).setView(liste)
             }
-            boite.setPositiveButton(android.R.string.ok, null).show()
+            boite.setPositiveButton(android.R.string.ok, null)
+                .setOnDismissListener { precedentsOuverts = false }
+                .show()
+          } catch (e: Throwable) {
+            precedentsOuverts = false
+            throw e
+          }
         }
     }
+
+    /** Vrai de l'appui sur la ligne de lecture à la fermeture de « Précédemment ». */
+    private var precedentsOuverts = false
 
     // ---- Les titres aimés ----
 
@@ -2943,39 +2985,75 @@ class MainActivity : AppCompatActivity() {
                 Ligne(
                     titre = t.titre,
                     detail = "${t.station} · ${quand.format(Date(t.le))}",
-                    surAppui = { agirSurUnTitreAime(t) },
+                    surAppui = { menuDuTitre(t.titre, retirer = { TitresAimes.retirer(this, t) }, ensuite = ::montrerLesTitresAimes) },
                 )
             }
         }
     }
 
-    /** Chercher la chanson, la partager (vers une application de musique), la copier, ou la retirer. */
-    private fun agirSurUnTitreAime(t: TitresAimes.Titre) {
-        val actions = listOf<Pair<Int, () -> Unit>>(
-            R.string.chercher_sur_le_web to {
-                val chercher = Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, t.titre)
-                try {
-                    startActivity(chercher)
-                } catch (e: Exception) {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(t.titre))))
-                }
-            },
-            R.string.partager to {
-                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t.titre), null))
-            },
-            R.string.copier_le_titre to {
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(t.titre, t.titre))
-                Toast.makeText(this, R.string.titre_copie, Toast.LENGTH_SHORT).show()
-            },
-            R.string.retirer to {
-                TitresAimes.retirer(this, t)
-                montrerLesTitresAimes()
-            },
-        )
+    /**
+     * Le menu d'un titre, aimé ou passé : le chercher dans une appli de musique, le partager, le
+     * copier, et, aimé, le retirer. Après chaque geste, `ensuite` : la liste d'où l'on vient.
+     */
+    private fun menuDuTitre(titre: String, retirer: (() -> Unit)?, ensuite: () -> Unit) {
+        // L'appli de musique choisie pour toujours : un appui y cherche ; « dans une autre » rouvre le choix.
+        val fixee = Musique.fixee(this)
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (fixee == null) {
+            actions += getString(R.string.chercher_dans) to { choisirLaMusique(titre, ensuite) }
+        } else {
+            val service = Musique.parId(fixee)
+            val nom = service?.nom
+            actions += (if (nom == null) getString(R.string.chercher_sur_le_web) else getString(R.string.chercher_dans_x, nom)) to
+                { Musique.chercher(this, service, titre); ensuite() }
+            actions += getString(R.string.chercher_ailleurs) to { choisirLaMusique(titre, ensuite) }
+        }
+        actions += getString(R.string.partager) to {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, titre), null))
+            ensuite()
+        }
+        actions += getString(R.string.copier_le_titre) to {
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(titre, titre))
+            Toast.makeText(this, R.string.titre_copie, Toast.LENGTH_SHORT).show()
+            ensuite()
+        }
+        if (retirer != null) actions += getString(R.string.retirer) to { retirer(); ensuite() }
         MaterialAlertDialogBuilder(this)
-            .setTitle(t.titre)
-            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, i -> actions[i].second() }
-            .setNegativeButton(R.string.annuler) { _, _ -> montrerLesTitresAimes() }
+            .setTitle(titre)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, i -> actions[i].second() }
+            .setNegativeButton(R.string.annuler) { _, _ -> ensuite() }
+            .setOnCancelListener { ensuite() }
+            .show()
+    }
+
+    /**
+     * « Chercher dans… » : les applis de musique installées, la dernière en tête, « Sur le web » en
+     * dernier. « Toujours celle-ci » cochée, l'appli touchée devient celle du premier choix ;
+     * décochée, l'appli demande à chaque fois. Puis `ensuite`, la liste d'où l'on vient.
+     */
+    private fun choisirLaMusique(titre: String, ensuite: () -> Unit) {
+        val services = Musique.proposees(this)
+        val noms = services.map { it?.nom ?: getString(R.string.sur_le_web) }.toTypedArray()
+        val toujours = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
+            setText(R.string.toujours_celle_ci)
+            isChecked = Musique.fixee(this@MainActivity) != null
+        }
+        val cadre = android.widget.FrameLayout(this).apply {
+            val marge = (20 * resources.displayMetrics.density).toInt()
+            setPadding(marge, 0, marge, 0)
+            addView(toujours)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.chercher_dans)
+            .setItems(noms) { _, i ->
+                val s = services[i]
+                Musique.fixer(this, if (toujours.isChecked) (s?.id ?: Musique.WEB) else null)
+                Musique.chercher(this, s, titre)
+                ensuite()
+            }
+            .setView(cadre)
+            .setNegativeButton(R.string.annuler) { _, _ -> ensuite() }
+            .setOnCancelListener { ensuite() }
             .show()
     }
 

@@ -43,9 +43,10 @@ class Fichiers(private val contexte: Context) {
      * Le fichier désigné par l'URI, lu et vérifié ; rien n'est gardé. Rend sa
      * racine, ou lève `LectureFichier.FichierIllisible`.
      */
-    fun lire(uri: Uri): Noeud {
+    fun lire(uri: Uri, texteLu: ((String) -> Unit)? = null): Noeud {
         val texte = contexte.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
             ?: throw LectureFichier.FichierIllisible("impossible d'ouvrir $uri")
+        texteLu?.invoke(texte)
         val nom = nomDe(uri)
         val racine = LectureFichier.lire(texte, nom)
         Log.i(JOURNAL, "fichier $nom lu : ${racine.stations.size} favoris, ${racine.sousDossiers.size} dossiers de premier niveau, ${racine.nombreDeStations} stations, ${racine.podcasts.size} podcasts")

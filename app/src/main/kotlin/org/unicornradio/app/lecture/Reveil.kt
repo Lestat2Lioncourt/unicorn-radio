@@ -58,6 +58,14 @@ object Reveil {
     }
 
     /**
+     * Les jours fériés, une case de plus parmi les jours, comme dimanche :
+     * cochée, le réveil sonne un jour férié ; décochée, il ne sonne pas, quel
+     * que soit le jour de la semaine. Dans `jours`, à côté des jours de
+     * `Calendar` (1 à 7).
+     */
+    const val FERIES = 0
+
+    /**
      * Un réveil (heure, minute, jours ; aucun jour, une fois) ou un compte à
      * rebours (minutes ; `fin` quand il est lancé). `nom` nul : sans nom, il
      * sert une fois. `actif` : le réveil en marche, le compte lancé.
@@ -236,11 +244,16 @@ object Reveil {
             set(Calendar.MILLISECOND, 0)
         }
         if (!c.after(maintenant)) c.add(Calendar.DAY_OF_YEAR, 1)
+        // Un jour férié suit la case des fériés, les autres celle de leur jour ; « fériés » seuls, jusqu'au prochain.
         if (jours.isNotEmpty()) {
-            repeat(7) { if (c.get(Calendar.DAY_OF_WEEK) !in jours) c.add(Calendar.DAY_OF_YEAR, 1) }
+            var n = 0
+            while (!sonneLe(c, jours) && n++ < 400) c.add(Calendar.DAY_OF_YEAR, 1)
         }
         return c.timeInMillis
     }
+
+    private fun sonneLe(c: Calendar, jours: Set<Int>): Boolean =
+        if (Feries.estFerie(c)) FERIES in jours else c.get(Calendar.DAY_OF_WEEK) in jours
 
     // ---- Les textes ----
 
@@ -251,7 +264,8 @@ object Reveil {
     fun joursTexte(ctx: Context, jours: Set<Int>, uneFois: String): String {
         if (jours.isEmpty()) return uneFois
         val noms = DateFormatSymbols.getInstance(ctx.resources.configuration.locales[0] ?: Locale.getDefault()).shortWeekdays
-        return JOURS.filter { it in jours }.joinToString(" ") { noms[it] }
+        val semaine = JOURS.filter { it in jours }.map { noms[it] }
+        return (semaine + listOfNotNull(ctx.getString(org.unicornradio.app.R.string.reveil_feries_court).takeIf { FERIES in jours })).joinToString(" ")
     }
 
     /** « 20 min », « 1 h », « 1 h 45 ». */
@@ -285,7 +299,8 @@ object Reveil {
 
     private fun versJson(a: Alarme) = JSONObject()
         .put("id", a.id).put("genre", a.genre.name).put("nom", a.nom ?: JSONObject.NULL)
-        .put("heure", a.heure).put("minute", a.minute).put("jours", JSONArray(a.jours.sorted()))
+        .put("heure", a.heure).put("minute", a.minute).put("jours", JSONArray(a.jours.filter { it != FERIES }.sorted()))
+        .put("feries", FERIES in a.jours)
         .put("minutes", a.minutes).put("son", versJson(a.son))
         .put("progressif", a.progressif).put("actif", a.actif).put("fin", a.fin).put("saute", a.saute)
         .put("secours", a.secours?.let { versJson(it) } ?: JSONObject.NULL)
@@ -295,7 +310,10 @@ object Reveil {
 
     private fun alarmeDe(o: JSONObject): Alarme? {
         val son = o.optJSONObject("son")?.let(::sonDe) ?: return null
-        val jours = o.optJSONArray("jours")?.let { t -> (0 until t.length()).map { t.optInt(it) }.toSet() } ?: emptySet()
+        val semaine = o.optJSONArray("jours")?.let { t -> (0 until t.length()).map { t.optInt(it) }.filter { it in 1..7 }.toSet() } ?: emptySet()
+        // Avant la case des fériés : comme dimanche, pour un réveil qui revient ; jamais pour une fois.
+        val feries = if (o.has("feries")) o.optBoolean("feries") else Calendar.SUNDAY in semaine
+        val jours = if (feries) semaine + FERIES else semaine
         return Alarme(
             id = o.optInt("id"),
             genre = if (o.optString("genre") == Genre.COMPTE.name) Genre.COMPTE else Genre.REVEIL,

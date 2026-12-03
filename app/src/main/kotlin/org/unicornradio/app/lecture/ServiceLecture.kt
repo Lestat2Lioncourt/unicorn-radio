@@ -114,6 +114,7 @@ class ServiceLecture : MediaSessionService() {
         lecteur.addListener(widget)
         lecteur.addListener(finDuReveil)
         lecteur.addListener(enBoucle)
+        lecteur.addListener(egaliseurSuit)
 
         val ouvrir = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -1070,6 +1071,19 @@ class ServiceLecture : MediaSessionService() {
      * à l'annuaire, qui la compte ; l'adresse à jour qu'il rend est notée,
      * la lecture déjà partie n'est pas interrompue.
      */
+    /** L'égaliseur suit la station qui joue : son réglage à elle si elle en a un, le général sinon. */
+    private val egaliseurSuit = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (mediaItem == null) return
+            val station = !mediaItem.estUnEpisode && mediaItem.mediaId != ID_SONNERIE
+            Egaliseur.surLaStation(
+                this@ServiceLecture,
+                if (station) mediaItem.mediaId else null,
+                if (station) mediaItem.mediaMetadata.station?.toString() else null,
+            )
+        }
+    }
+
     private object Journal : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (mediaItem == null) return

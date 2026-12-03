@@ -54,7 +54,8 @@ L'import d'Unicorn-TV accepte ce nom d'application et ne lit que `radio`.
     },
     …
   ],
-  "podcasts": [ { "flux": "https://…/rss", "nom": "…", "auteur": "…", "image": "https://…", "ordre": 0 }, … ]
+  "podcasts": [ { "flux": "https://…/rss", "nom": "…", "auteur": "…", "image": "https://…", "ordre": 0 }, … ],
+  "egaliseurs": [ { "station_uuid": "…", "frequences": [31, 62, …], "gains": [3, 2, …], "gain": 4 }, … ]
 }
 ```
 
@@ -70,6 +71,19 @@ L'import d'Unicorn-TV accepte ce nom d'application et ne lit que `radio`.
 - `podcasts` : les abonnements aux podcasts, un par ligne avec l'adresse du
   flux RSS, le nom, l'auteur, l'image et l'ordre. Unicorn-Radio le lit
   depuis le 009 et l'écrit depuis le 015.
+
+- `egaliseurs` : **facultatif**, ajouté le 2026-12-01 sans changer
+  `format` ; un lecteur qui ne le connaît pas l'ignore. Le réglage
+  d'égaliseur propre à une station, un par station qui en a un :
+  `station_uuid` ; `frequences`, les fréquences centrales des bandes en Hz,
+  dans l'ordre ; `gains`, autant de nombres, en dB ; `gain`, le gain sur
+  l'ensemble, en dB, de −12 à +12. Les fréquences vont avec les gains
+  parce que tous n'ont pas les mêmes bandes : celui qui lit replace les
+  gains sur les siennes, en ligne droite entre deux bandes voisines sur
+  l'échelle logarithmique des fréquences, la valeur du bord au-delà, puis
+  borne à ce qu'il sait faire. Unicorn-Radio écrit ses dix bandes, de 31 Hz
+  à 16 kHz, de −12 à +12 dB, en entiers ; il lit aussi des décimaux et
+  arrondit. N'y figurent que les stations exportées.
 
 Une station peut figurer dans plusieurs dossiers, et dans les favoris en
 plus : c'est le même `station_uuid` à chaque fois.
@@ -104,7 +118,8 @@ ajoutée à sa copie de l'annuaire depuis sa fiche, un dossier absent est
 créé, une station absente d'un dossier y est ajoutée à la suite, dans
 l'ordre du fichier. Rejouer le même fichier ne fait rien de plus. Une ligne
 sans `station_uuid`, ou sans `url` quand la station est inconnue, est
-passée. Unicorn-Radio fait de même, et, apparié, chaque ajout devient un
+passée. Un réglage d'`egaliseurs` va à une station qui n'en a pas ; celle
+qui a déjà le sien le garde. Unicorn-Radio fait de même, et, apparié, chaque ajout devient un
 geste du journal (`favori.ajouter`, `dossier.creer`, `dossier.ajouter`,
 `podcast.ajouter`) envoyé au serveur. Depuis le 2026-11-09, Unicorn-TV
 écrit aussi une clef `origine` dans l'en-tête de ses sauvegardes
@@ -374,3 +389,8 @@ là-bas) ; l'identité est dans `data/serveur.json`, créée au premier
 démarrage. Les gestes des podcasts sont construits là-bas le 2026-10-27.
 Côté Unicorn-Radio, l'appariement et le tirage sont le chantier 005, les
 gestes des favoris le 006 ; les dossiers et les podcasts suivent.
+
+`egaliseurs` est écrit et lu par Unicorn-Radio depuis le 2026-12-01
+(061). Un lecteur qui ne le connaît pas l'ignore. Il n'a pas de geste ni
+de place dans la copie du serveur : apparié, le téléphone garde ses
+réglages pour lui.

@@ -17,6 +17,14 @@ object LectureFichier {
 
     const val FORMAT_CONNU = 1
 
+    /** Les réglages d'égaliseur par station d'un fichier d'échange (`egaliseurs` de la section), `null` sans eux. */
+    fun egaliseurs(texte: String): org.json.JSONArray? = try {
+        val objet = JSONObject(texte)
+        (objet.optJSONObject("radio") ?: objet).optJSONArray("egaliseurs")
+    } catch (e: Exception) {
+        null
+    }
+
     /** Le texte du fichier, le nom à donner à sa racine ; le noeud racine en retour. */
     fun lire(texte: String, nom: String): Noeud {
         // Un fichier OPML, d'une autre application de podcasts : ses abonnements seuls.

@@ -81,11 +81,27 @@ object ReglagesSon {
         }
         gauche.addView(interrupteur)
 
+        // La station qui joue : son réglage à elle, ou le général. Pas d'interrupteur hors d'une station.
+        val pourLaStation = MaterialSwitch(a).apply {
+            text = a.getString(R.string.eq_pour_station, Egaliseur.nomStation ?: "")
+            visibility = if (Egaliseur.station != null) View.VISIBLE else View.GONE
+        }
+        gauche.addView(pourLaStation)
+
         val courbe = VueCourbe(a)
         gauche.addView(courbe, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, if (paysage) 90 else 110)).apply { topMargin = dp(a, 8) })
 
         val prereglage = MaterialButton(a, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
         gauche.addView(prereglage, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(a, 8) })
+
+        // Le gain sur l'ensemble, sous le préréglage : une station enregistrée trop bas ou trop fort.
+        val ligneGain = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        ligneGain.addView(TextView(a).apply { setText(R.string.eq_gain) })
+        val curseurGain = SeekBar(a).apply { max = 2 * Egaliseur.MAX_GAIN }
+        ligneGain.addView(curseurGain, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val valeurGain = TextView(a).apply { minWidth = dp(a, 52) }
+        ligneGain.addView(valeurGain)
+        gauche.addView(ligneGain, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(a, 4) })
 
         val curseurs = ArrayList<SeekBar>()
         val valeurs = ArrayList<TextView>()
@@ -95,6 +111,9 @@ object ReglagesSon {
         fun rafraichir() {
             enCours = true
             interrupteur.isChecked = Egaliseur.actif
+            pourLaStation.isChecked = Egaliseur.pourLaStation
+            curseurGain.progress = Egaliseur.gain + Egaliseur.MAX_GAIN
+            valeurGain.text = a.getString(R.string.eq_db, Egaliseur.libelle(Egaliseur.gain))
             prereglage.text = a.getString(R.string.eq_prereglage, nomDuPrereglage(a, Egaliseur.choisi))
             val g = Egaliseur.gains
             for (i in g.indices) {
@@ -146,6 +165,17 @@ object ReglagesSon {
         gauche.addView(bas)
 
         interrupteur.setOnCheckedChangeListener { _, oui -> if (!enCours) { Egaliseur.activer(a, oui); rafraichir() } }
+        pourLaStation.setOnCheckedChangeListener { _, oui -> if (!enCours) { Egaliseur.pourCetteStation(a, oui); rafraichir() } }
+        curseurGain.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, parUtilisateur: Boolean) {
+                if (!parUtilisateur || enCours) return
+                if (!Egaliseur.actif) Egaliseur.activer(a, true)
+                Egaliseur.reglerLeGain(a, p - Egaliseur.MAX_GAIN)
+                rafraichir()
+            }
+            override fun onStartTrackingTouch(s: SeekBar) = Unit
+            override fun onStopTrackingTouch(s: SeekBar) = Unit
+        })
         prereglage.setOnClickListener {
             val tous = Egaliseur.PREREGLAGES + Egaliseur.perso(a) + Egaliseur.lesSiens(a)
             MaterialAlertDialogBuilder(a)

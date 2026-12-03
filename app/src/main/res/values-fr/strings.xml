@@ -48,7 +48,7 @@
     <string name="langue">Langue</string>
     <string name="serveur">Serveur</string>
     <string name="serveur_menu">Serveur…</string>
-    <string name="serveur_explication">Appariez ce téléphone à votre Unicorn-TV : ses favoris et ses dossiers remplacent les fichiers ici, et restent d\'accord avec lui.</string>
+    <string name="serveur_explication">Appariez ce téléphone à votre serveur : ses favoris et ses dossiers remplacent les fichiers ici, et restent d\'accord avec lui.</string>
     <string name="scanner_qr">Scanner le QR code</string>
     <string name="ou_a_la_main">Ou à la main, avec l\'adresse et le code affichés à côté du QR code :</string>
     <string name="code_indice">Code à six caractères</string>
@@ -58,7 +58,7 @@
     <string name="serveur_injoignable">Serveur injoignable</string>
     <string name="code_inconnu">Code inconnu ou périmé</string>
     <string name="trop_d_essais">Trop d\'essais : attendez dix minutes</string>
-    <string name="qr_pas_un_appariement">Ce QR code n\'est pas un appariement Unicorn-TV</string>
+    <string name="qr_pas_un_appariement">Ce QR code n\'est pas un code d\'appariement</string>
     <string name="camera_refusee">Sans la caméra, tapez l\'adresse et le code.</string>
     <string name="serveur_apparie_titre">Apparié à %s</string>
     <string name="serveur_utilisateur">Utilisateur : %s</string>
@@ -78,7 +78,7 @@
     <string name="raison_delai">pas de réponse en cinq secondes</string>
     <string name="raison_refusee">connexion refusée</string>
     <string name="raison_adresse_inconnue">adresse inconnue</string>
-    <string name="raison_pas_unicorn_tv">pas un Unicorn-TV</string>
+    <string name="raison_pas_unicorn_tv">pas le bon type de serveur</string>
     <string name="raison_autre_serveur">un autre serveur, %s</string>
     <string name="raison_aucune_adresse">aucune adresse</string>
     <string name="champs_vides">Tapez l\'adresse et le code.</string>
@@ -154,6 +154,8 @@
     <string name="reveil_heure">L\'heure du réveil</string>
     <string name="reveil_jours">Les jours</string>
     <string name="reveil_une_fois">une fois</string>
+    <string name="reveil_feries">Jours fériés français</string>
+    <string name="reveil_feries_court">fériés</string>
     <string name="reveil_permission">Android doit autoriser les alarmes et rappels pour Unicorn-Radio.</string>
     <string name="reveil_programme">Réveil programmé : %1$s</string>
     <string name="compte_menu">Compte à rebours…</string>
@@ -229,7 +231,7 @@
     <string name="invitation_fermer">Fermer</string>
     <string name="a_propos">À propos</string>
     <string name="code_source">Code source</string>
-    <string name="a_propos_texte">Radios web et podcasts : chercher dans l\'annuaire libre Radio Browser et dans celui des podcasts, ranger en favoris et en dossiers, écouter en arrière-plan, télécharger des épisodes.\n\nSans compte ni identifiant. Aucune collecte : l\'application n\'envoie rien sur vous. Elle ne parle qu\'à Radio Browser (qui compte anonymement les écoutes de chaque station), à l\'annuaire des podcasts, aux stations et podcasts écoutés, à GitHub pour les mises à jour, et à votre serveur Unicorn-TV si vous en appariez un.\n\nLogiciel libre, licence GPL-3.0.\n© 2026 Lestat2Lioncourt</string>
+    <string name="a_propos_texte">Radios web et podcasts : chercher dans l\'annuaire libre Radio Browser et dans celui des podcasts, ranger en favoris et en dossiers, écouter en arrière-plan, télécharger des épisodes.\n\nSans compte ni identifiant. Aucune collecte : l\'application n\'envoie rien sur vous. Elle ne parle qu\'à Radio Browser (qui compte anonymement les écoutes de chaque station), à l\'annuaire des podcasts, aux stations et podcasts écoutés, à GitHub pour les mises à jour, et à votre serveur si vous en appariez un.\n\nLogiciel libre, licence GPL-3.0.\n© 2026 Lestat2Lioncourt</string>
     <plurals name="invitation_telechargements">
         <item quantity="one">Déjà téléchargée %d fois</item>
         <item quantity="many">Déjà téléchargée %d fois</item>
@@ -260,6 +262,11 @@
     <string name="titres_aimes">Titres aimés</string>
     <string name="titres_aimes_rien">Aucun titre aimé pour l\'instant.\n\nPendant qu\'une station joue, touchez le cœur à côté du titre qu\'elle annonce. Dans « Précédemment », touchez un titre passé pour l\'aimer.</string>
     <string name="chercher_sur_le_web">Chercher sur le web</string>
+    <string name="chercher_dans">Chercher dans…</string>
+    <string name="chercher_dans_x">Chercher dans %s</string>
+    <string name="chercher_ailleurs">Chercher dans une autre appli…</string>
+    <string name="sur_le_web">Sur le web</string>
+    <string name="toujours_celle_ci">Toujours celle-ci</string>
     <string name="partager">Partager…</string>
     <string name="copier_le_titre">Copier</string>
     <string name="titre_copie">Titre copié</string>
@@ -275,7 +282,7 @@
         <item quantity="other">%d épisodes retirés de la liste</item>
     </plurals>
     <string name="precedemment_rien">Rien encore : les titres que la station annonce s\'empilent ici au fil de l\'écoute.</string>
-    <string name="precedemment_indice">Touchez un titre pour l\'aimer, ou ne plus l\'aimer.</string>
+    <string name="precedemment_indice">Touchez un titre pour l\'aimer, ou ne plus l\'aimer. Appui long : le chercher, le partager, le copier.</string>
     <string name="liste_de_lecture">Liste de lecture</string>
     <string name="lire_ensuite">Lire ensuite</string>
     <string name="retirer_de_la_file">Retirer de la file</string>
@@ -312,6 +319,10 @@
     <string name="eq_titre">Égaliseur</string>
     <string name="eq_activer">Égaliseur activé</string>
     <string name="eq_prereglage">Préréglage : %s</string>
+    <string name="eq_pour_station">Pour « %s » seulement</string>
+    <string name="eq_gain">Gain</string>
+    <string name="eq_db">%s dB</string>
+    <string name="eq_importes">, %d réglages d\'égaliseur</string>
     <string name="eq_prereglages">Préréglages</string>
     <string name="eq_plat">Plat</string>
     <string name="eq_rock">Rock</string>

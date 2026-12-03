@@ -105,8 +105,11 @@ proche, toutes ou un dossier, et exporter un dossier seul (044).
 
 Décidés le 2026-11-13, dans l'ordre :
 
-1. ~~L'égaliseur~~ et ~~le spectre~~ : faits le 2026-11-14 (046). Reste
-   l'égaliseur par station, plus tard.
+1. ~~L'égaliseur~~ et ~~le spectre~~ : faits le 2026-11-14 (046).
+   ~~L'égaliseur par station~~, avec un gain, fait le 2026-12-01 (061) ;
+   le même volume pour toutes les stations, réglé tout seul, écarté le
+   même jour : sur un direct, le son risque de « pomper », et le gain
+   mémorisé par station fait le même travail à la main.
 2. **Android TV** : voir « Installation sur Android TV » plus bas.
 3. **MilkDrop**, pour les box qui le portent : voir plus bas.
 
