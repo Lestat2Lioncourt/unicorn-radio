@@ -67,7 +67,8 @@ JAVA_HOME="C:\\Program Files\\Java\\jdk-17" ./gradlew assembleRelease
 ```
 
 → `app/build/outputs/apk/release/app-release.apk`, copié en
-`pkg/unicorn-radio-X.Y.Z.apk`.
+`pkg/unicorn-radio-X.Y.Z.apk`, et aussi en `pkg/unicorn-radio.apk`, le nom
+fixe (voir l'étape 6).
 
 ### 4. L'étiquette annotée
 
@@ -85,11 +86,22 @@ git push origin vX.Y.Z
 ### 6. La release GitHub, **avec** l'APK
 
 ```
-gh release create vX.Y.Z pkg/unicorn-radio-X.Y.Z.apk --title "Unicorn-Radio X.Y.Z" --notes-file docs/notes-de-version/X.Y.Z.txt --verify-tag
+gh release create vX.Y.Z pkg/unicorn-radio-X.Y.Z.apk pkg/unicorn-radio.apk --title "Unicorn-Radio X.Y.Z" --notes-file docs/notes-de-version/X.Y.Z.txt --verify-tag
 ```
 
 C'est par là que les gens l'installent : la pièce jointe est voulue ici, à
 l'inverse d'Unicorn-TV.
+
+**Deux pièces, le même APK.** La numérotée, pour savoir ce qu'on
+installe ; `unicorn-radio.apk`, au nom fixe, pour une adresse qui mène
+toujours à la dernière release, à taper dans Downloader sur une TV ou à
+mettre dans un QR code :
+
+`https://github.com/Lestat2Lioncourt/unicorn-radio/releases/latest/download/unicorn-radio.apk`
+
+Depuis la 1.11.1. La mise à jour de l'application prend le premier `.apk`
+de la release, et le compte des téléchargements les additionne : deux
+pièces identiques ne changent ni l'un ni l'autre.
 
 ### 7. Éprouver
 

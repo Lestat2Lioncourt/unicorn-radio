@@ -157,8 +157,9 @@ numérotée, pour que cette adresse mène toujours à la dernière :
 `https://github.com/Lestat2Lioncourt/unicorn-radio/releases/latest/download/unicorn-radio.apk`
 
 Plus court encore : un code Downloader (quelques chiffres, gratuit sur
-leur site) qui mène à cette adresse, donné dans le README. À ajouter à
-`prompts/publier.md` le moment venu.
+leur site) qui mène à cette adresse, donné dans le README. La copie au
+nom fixe est dans `prompts/publier.md` depuis la 1.11.1 ; le code
+Downloader reste à prendre.
 
 **Ce qu'il faut changer dans l'application :**
 
