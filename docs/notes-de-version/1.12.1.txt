@@ -1,0 +1,27 @@
+[FR] Jours fériés plus clairs, dossiers déplaçables, recherche par style
+
+Réveil :
+La case « Jours fériés français » devient une ligne « Si jour férié » (jours fériés de France) : Comme d'habitude, Ne pas sonner, ou Sonner aussi.
+Les réveils déjà réglés gardent leur comportement.
+
+Dossiers :
+« Déplacer vers… » sur un dossier le range dans un autre, ou tout en haut, avec son contenu.
+
+Recherche :
+Les styles sont rangés par ordre alphabétique, et la liste s'élargit à tous ceux d'au moins 50 stations (50s, 60s…).
+« Styles déclarés… » sur une station montre les styles qu'elle a indiqués.
+La touche « Rechercher » du clavier lance la recherche et ferme le clavier.
+
+[EN] Clearer public holidays, movable folders, search by style
+
+Alarm:
+The "French public holidays" box becomes an "On public holidays" line (French public holidays): As usual, Don't ring, or Ring too.
+Alarms already set keep their behaviour.
+
+Folders:
+"Move to…" on a folder puts it in another one, or at the top, with its content.
+
+Search:
+Styles are sorted alphabetically, and the list now holds every style with at least 50 stations (50s, 60s…).
+"Declared styles…" on a station shows the styles it has listed.
+The keyboard's "Search" key starts the search and closes the keyboard.
