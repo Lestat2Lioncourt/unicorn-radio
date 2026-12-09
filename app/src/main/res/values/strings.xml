@@ -94,6 +94,10 @@
     <string name="supprimer_dossier_titre">Delete this folder?</string>
     <string name="supprimer_dossier_texte">%s and everything in it will be deleted.</string>
     <string name="retirer_du_dossier">Remove from this folder</string>
+    <string name="deplacer_le_dossier">Move “%s” to</string>
+    <string name="racine_mes_radios">My radios (top level)</string>
+    <string name="dossier_deplace">Moved to %1$s: %2$s</string>
+    <string name="dossier_meme_nom">%1$s already has a folder “%2$s”. Rename one first.</string>
     <string name="deplacer_vers">Move to…</string>
     <string name="monter">Move up</string>
     <string name="descendre">Move down</string>
@@ -156,8 +160,13 @@
     <string name="reveil_heure">Alarm time</string>
     <string name="reveil_jours">Days</string>
     <string name="reveil_une_fois">once</string>
-    <string name="reveil_feries">French public holidays</string>
-    <string name="reveil_feries_court">hol.</string>
+    <string name="ligne_si_ferie">On public holidays</string>
+    <string name="si_ferie_habitude">As usual</string>
+    <string name="si_ferie_pas">Don\'t ring</string>
+    <string name="si_ferie_aussi">Ring too</string>
+    <string name="si_ferie_note">French public holidays. “As usual”: the checked days decide. “Don\'t ring”: never on a public holiday. “Ring too”: every public holiday, on top of the checked days.</string>
+    <string name="reveil_sauf_feries">, except holidays</string>
+    <string name="reveil_et_feries">, and holidays</string>
     <string name="reveil_permission">Android must allow alarms and reminders for Unicorn-Radio.</string>
     <string name="reveil_programme">Alarm set: %1$s</string>
     <string name="compte_menu">Countdown…</string>
@@ -249,6 +258,8 @@
     <string name="telechargement_echoue">The download failed (%s). You can get the file from the release page.</string>
     <string name="ouvrir_la_page">Open the page</string>
     <string name="ouvrir_le_site">Open the station\'s website</string>
+    <string name="styles_declares">Declared styles…</string>
+    <string name="styles_de">Styles of “%s”</string>
     <string name="copier_l_adresse">Copy the stream address</string>
     <string name="adresse_copiee">Address copied</string>
     <string name="minuterie">Sleep timer</string>

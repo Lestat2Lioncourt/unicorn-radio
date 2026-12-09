@@ -3,6 +3,33 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-09 — 067 · Déplacer un dossier dans un autre
+
+« Déplacer vers… » dans le menu d'un dossier : la racine ou un autre
+dossier, avec ses stations et ses sous-dossiers, comme sur le bureau.
+Apparié, le serveur reçoit le même résultat par les gestes qu'il connaît.
+
+## 2026-12-09 — 066 · Les styles d'une station, le clavier de la recherche
+
+« Styles déclarés… » dans le menu d'une station : les étiquettes qu'elle
+s'est données dans l'annuaire, de quoi comprendre pourquoi elle sort d'un
+style. La touche « Rechercher » du clavier lance la recherche et ferme le
+clavier.
+
+## 2026-12-09 — 065 · Les styles par ordre alphabétique
+
+Dans la recherche, la liste des styles était dans l'ordre de leur
+popularité, et s'arrêtait aux 80 premiers : ni « 50s » ni « 60s ». Elle
+prend maintenant tous les styles d'au moins 50 stations, environ 550, de
+A à Z comme les pays et les langues.
+
+## 2026-12-04 — 064 · « Si jour férié », trois réponses au lieu d'une case
+
+La case des fériés se lisait de deux façons : le joueur de foot du samedi
+ne pouvait pas garder son samedi férié sans sonner tous les fériés. Une
+ligne « Si jour férié » la remplace : comme d'habitude, ne pas sonner,
+sonner aussi. Les alarmes d'avant gardent leur comportement.
+
 ## 2026-12-02 — 063 · Chercher un titre aimé dans une appli de musique
 
 « Chercher dans… », sur un titre aimé : les applis de musique installées

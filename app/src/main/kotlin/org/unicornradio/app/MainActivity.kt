@@ -465,6 +465,15 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, retour)
 
         rechercheNom.doAfterTextChanged { programmerLaRecherche() }
+        // La touche « Rechercher » du clavier : chercher tout de suite, et fermer le clavier pour voir la liste.
+        rechercheNom.setOnEditorActionListener { _, action, _ ->
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .hideSoftInputFromWindow(rechercheNom.windowToken, 0)
+            rechercheNom.clearFocus()
+            programmerLaRecherche(0)
+            true
+        }
         rechercheMicro.setOnClickListener { ecouterLeNom() }
         TooltipCompat.setTooltipText(rechercheMicro, rechercheMicro.contentDescription)
         val surFiltre = object : AdapterView.OnItemSelectedListener {
@@ -970,6 +979,7 @@ class MainActivity : AppCompatActivity() {
                     if (nom != noeud.titre) agir(surJournal = { it.dossierRenommer(chemin, nom) }) { it.renommerDossier(chemin, nom) }
                 }
             },
+            getString(R.string.deplacer_vers) to { deplacerLeDossier(chemin) },
             getString(R.string.supprimer) to {
                 MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.supprimer_dossier_titre)
@@ -1315,7 +1325,9 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val (p, e) = withContext(Dispatchers.IO) {
-                    Annuaire.pays().sortedBy { it.nom.lowercase(Locale.getDefault()) } to Annuaire.etiquettes()
+                    // Les styles : ceux d'au moins 50 stations, rangés par ordre alphabétique, comme les pays.
+                    Annuaire.pays().sortedBy { it.nom.lowercase(Locale.getDefault()) } to
+                        Annuaire.etiquettes().sortedBy { it.nom.lowercase(Locale.getDefault()) }
                 }
                 // Les langues en plus : sans elles, la recherche marche quand même, la liste reste à « Toutes les langues ».
                 val l = withContext(Dispatchers.IO) {
@@ -1492,6 +1504,15 @@ class MainActivity : AppCompatActivity() {
         // Le site de la station, et l'adresse de son flux pour l'écouter ailleurs ou la donner, comme sur le bureau.
         station.page?.takeIf { it.isNotBlank() }?.let { page -> actions += getString(R.string.ouvrir_le_site) to { ouvrirLaPage(page) } }
         actions += getString(R.string.copier_l_adresse) to { copier(station.url) }
+        // Les styles que la station s'est donnés dans l'annuaire : de quoi comprendre pourquoi elle sort d'une recherche.
+        val styles = station.etiquettes?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct().orEmpty()
+        if (styles.isNotEmpty()) actions += getString(R.string.styles_declares) to {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.styles_de, station.nom))
+                .setMessage(styles.joinToString("\n"))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
         // Une station de mes listes que l'annuaire a refaite : la retrouver par son nom et choisir laquelle c'est.
         if (ici != null && (ici.mesFavoris || dossier != null)) actions += getString(R.string.retrouver_dans_l_annuaire) to { retrouver(station) }
         MaterialAlertDialogBuilder(this)
@@ -1770,7 +1791,7 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             morceaux += reveil.heureTexte(a.heure, a.minute)
-            morceaux += reveil.joursTexte(this, a.jours, getString(R.string.reveil_une_fois))
+            morceaux += reveil.joursTexte(this, a.jours, getString(R.string.reveil_une_fois), a.siFerie)
             morceaux += reveil.sonTexte(a.son)
         }
         return morceaux.joinToString(" · ")
@@ -1936,6 +1957,12 @@ class MainActivity : AppCompatActivity() {
                     lignes += Ligne(getString(R.string.ligne_jours), reveil.joursTexte(this, a.jours, getString(R.string.reveil_une_fois)), surAppui = {
                         choisirLesJours(a.jours, annuler = { reglerLAlarme(id) }) { jours -> modifier(a.copy(jours = jours, saute = 0L)) }
                     })
+                    // Une alarme d'une fois sonne à sa date : la question ne se pose qu'avec des jours.
+                    if (a.jours.isNotEmpty()) {
+                        lignes += Ligne(getString(R.string.ligne_si_ferie), reveil.siFerieTexte(this, a.siFerie), surAppui = {
+                            choisirSiFerie(a.siFerie, annuler = { reglerLAlarme(id) }) { s -> modifier(a.copy(siFerie = s, saute = 0L)) }
+                        })
+                    }
                 }
             }
             lignes += Ligne(getString(R.string.ligne_son), reveil.sonTexte(a.son), surAppui = {
@@ -2038,16 +2065,39 @@ class MainActivity : AppCompatActivity() {
 
     /** Les jours ; aucun, une seule fois. */
     private fun choisirLesJours(avant: Set<Int>, annuler: () -> Unit = {}, suite: (Set<Int>) -> Unit) {
-        // Les sept jours, puis les fériés, une case comme les autres.
-        val jours = reveil.JOURS + reveil.FERIES
+        val jours = reveil.JOURS
         val noms = java.text.DateFormatSymbols.getInstance(resources.configuration.locales[0]).weekdays
         val coches = jours.map { it in avant }.toBooleanArray()
-        val libelles = jours.map { if (it == reveil.FERIES) getString(R.string.reveil_feries) else noms[it].replaceFirstChar { c -> c.titlecase() } }
+        val libelles = jours.map { noms[it].replaceFirstChar { c -> c.titlecase() } }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.reveil_jours)
             .setMultiChoiceItems(libelles.toTypedArray(), coches) { _, i, oui -> coches[i] = oui }
             .setNegativeButton(R.string.annuler) { _, _ -> annuler() }
             .setPositiveButton(R.string.valider) { _, _ -> suite(jours.filterIndexed { i, _ -> coches[i] }.toSet()) }
+            .show()
+    }
+
+    /** « Si jour férié » : comme d'habitude, ne pas sonner, sonner aussi ; dessous, en gris, que ce sont ceux de France. */
+    private fun choisirSiFerie(avant: org.unicornradio.app.lecture.Reveil.SiFerie, annuler: () -> Unit = {},
+                               suite: (org.unicornradio.app.lecture.Reveil.SiFerie) -> Unit) {
+        val choix = org.unicornradio.app.lecture.Reveil.SiFerie.entries
+        var choisi = choix.indexOf(avant)
+        val note = TextView(this).apply {
+            setText(R.string.si_ferie_note)
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+            val couleur = TypedValue()
+            theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, couleur, true)
+            setTextColor(couleur.data)
+            val marge = (24 * resources.displayMetrics.density).toInt()
+            setPadding(marge, marge / 3, marge, 0)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ligne_si_ferie)
+            .setSingleChoiceItems(choix.map { reveil.siFerieTexte(this, it) }.toTypedArray(), choisi) { _, i -> choisi = i }
+            .setView(note)
+            .setNegativeButton(R.string.annuler) { _, _ -> annuler() }
+            .setPositiveButton(R.string.valider) { _, _ -> suite(choix[choisi]) }
+            .setOnCancelListener { annuler() }
             .show()
     }
 
@@ -2198,6 +2248,63 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.annuler, null)
             .show()
+    }
+
+    /**
+     * « Déplacer vers… » sur un dossier : la racine ou un autre dossier ; grisés,
+     * lui-même, ses descendants et celui où il est déjà. Un frère du même nom à
+     * l'arrivée : refusé, renommer d'abord. Le contenu suit, stations et
+     * sous-dossiers.
+     */
+    private fun deplacerLeDossier(chemin: List<String>) {
+        val racine = maListe.charger() ?: return
+        val dossiers = racine.tousLesDossiers().filter { it.chemin != null }
+        val source = dossiers.firstOrNull { it.chemin == chemin } ?: return
+        val cibles: List<List<String>> = listOf(emptyList<String>()) + dossiers.map { it.chemin!! }
+        val racineNom = getString(R.string.racine_mes_radios)
+        val noms = listOf(racineNom) + dossiers.map { it.chemin!!.joinToString(" / ") }
+        val parent = chemin.dropLast(1)
+        val interdit = cibles.map { c -> c == parent || (c.size >= chemin.size && c.subList(0, chemin.size) == chemin) }
+        val liste = object : ArrayAdapter<String>(this, android.R.layout.select_dialog_item, noms) {
+            override fun areAllItemsEnabled() = false
+            override fun isEnabled(position: Int) = !interdit[position]
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                super.getView(position, convertView, parent).apply { alpha = if (isEnabled(position)) 1f else 0.38f }
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.deplacer_le_dossier, source.titre))
+            .setAdapter(liste) { _, i ->
+                val vers = cibles[i]
+                val nomVers = if (vers.isEmpty()) racineNom else vers.last()
+                val freres = if (vers.isEmpty()) racine.sousDossiers else dossiers.first { it.chemin == vers }.sousDossiers
+                if (freres.any { it.titre == source.titre }) {
+                    Toast.makeText(this, getString(R.string.dossier_meme_nom, nomVers, source.titre), Toast.LENGTH_LONG).show()
+                    return@setAdapter
+                }
+                agir(
+                    message = getString(R.string.dossier_deplace, nomVers, source.titre),
+                    surJournal = { j -> rejouerLeDeplacement(j, source, vers) },
+                ) { it.deplacerDossier(chemin, vers) }
+            }
+            .setNegativeButton(R.string.annuler, null)
+            .show()
+    }
+
+    /**
+     * Le serveur n'a pas de geste pour déplacer un dossier : le même résultat
+     * avec ceux qu'il connaît. Le dossier recréé à sa nouvelle place avec ses
+     * sous-dossiers, ses stations rangées dans leur ordre, l'ordre des
+     * sous-dossiers redit, puis l'ancien supprimé.
+     */
+    private fun rejouerLeDeplacement(j: Journal, source: Noeud, vers: List<String>) {
+        fun recopier(n: Noeud, ou: List<String>) {
+            j.dossierCreer(ou)
+            n.stations.forEach { j.dossierAjouter(ou, it) }
+            n.sousDossiers.forEach { recopier(it, ou + it.titre) }
+            if (n.sousDossiers.size > 1) j.dossiersOrdonner(ou, n.sousDossiers.map { it.titre })
+        }
+        recopier(source, vers + source.titre)
+        j.dossierSupprimer(source.chemin!!)
     }
 
     /** Un nom de dossier, dans une boîte : vide ou avec une barre oblique, rien ne se passe. */

@@ -58,12 +58,11 @@ object Reveil {
     }
 
     /**
-     * Les jours fériés, une case de plus parmi les jours, comme dimanche :
-     * cochée, le réveil sonne un jour férié ; décochée, il ne sonne pas, quel
-     * que soit le jour de la semaine. Dans `jours`, à côté des jours de
-     * `Calendar` (1 à 7).
+     * « Si jour férié » (France), pour un réveil qui revient : comme
+     * d'habitude (les jours cochés décident), ne pas sonner (jamais un jour
+     * férié), sonner aussi (tous les jours fériés, en plus des jours cochés).
      */
-    const val FERIES = 0
+    enum class SiFerie { HABITUDE, PAS, AUSSI }
 
     /**
      * Un réveil (heure, minute, jours ; aucun jour, une fois) ou un compte à
@@ -86,6 +85,8 @@ object Reveil {
         val saute: Long = 0L,
         /** La radio de secours, quand la station ne joue pas ; sans elle, la sonnerie du téléphone. */
         val secours: Station? = null,
+        /** Un jour férié : comme d'habitude, pas de sonnerie, ou sonner aussi. */
+        val siFerie: SiFerie = SiFerie.HABITUDE,
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("reveil", Context.MODE_PRIVATE)
@@ -179,7 +180,7 @@ object Reveil {
     /** L'heure dite de la prochaine sonnerie de cette alarme, après `apres`. */
     fun quand(a: Alarme, apres: Long = System.currentTimeMillis()): Long =
         if (a.genre == Genre.COMPTE) a.fin
-        else prochaine(a.heure, a.minute, a.jours, Calendar.getInstance().apply { timeInMillis = apres })
+        else prochaine(a.heure, a.minute, a.jours, Calendar.getInstance().apply { timeInMillis = apres }, a.siFerie)
 
     /** Comme `quand`, la sonnerie sautée (« Ne pas sonner cette fois ») passée : celle d'après. */
     fun quandApresLeSaut(a: Alarme, apres: Long = System.currentTimeMillis()): Long {
@@ -236,7 +237,7 @@ object Reveil {
     }
 
     /** La prochaine heure, aujourd'hui si elle n'est pas passée, un jour choisi s'il y en a. */
-    fun prochaine(heure: Int, minute: Int, jours: Set<Int>, maintenant: Calendar): Long {
+    fun prochaine(heure: Int, minute: Int, jours: Set<Int>, maintenant: Calendar, siFerie: SiFerie = SiFerie.HABITUDE): Long {
         val c = (maintenant.clone() as Calendar).apply {
             set(Calendar.HOUR_OF_DAY, heure)
             set(Calendar.MINUTE, minute)
@@ -244,29 +245,44 @@ object Reveil {
             set(Calendar.MILLISECOND, 0)
         }
         if (!c.after(maintenant)) c.add(Calendar.DAY_OF_YEAR, 1)
-        // Un jour férié suit la case des fériés, les autres celle de leur jour ; « fériés » seuls, jusqu'au prochain.
+        // Un jour coché, sauf férié avec « Ne pas sonner » ; un férié aussi avec « Sonner aussi ».
         if (jours.isNotEmpty()) {
             var n = 0
-            while (!sonneLe(c, jours) && n++ < 400) c.add(Calendar.DAY_OF_YEAR, 1)
+            while (!sonneLe(c, jours, siFerie) && n++ < 400) c.add(Calendar.DAY_OF_YEAR, 1)
         }
         return c.timeInMillis
     }
 
-    private fun sonneLe(c: Calendar, jours: Set<Int>): Boolean =
-        if (Feries.estFerie(c)) FERIES in jours else c.get(Calendar.DAY_OF_WEEK) in jours
+    private fun sonneLe(c: Calendar, jours: Set<Int>, siFerie: SiFerie): Boolean {
+        val coche = c.get(Calendar.DAY_OF_WEEK) in jours
+        if (siFerie == SiFerie.HABITUDE) return coche
+        if (!Feries.estFerie(c)) return coche
+        return siFerie == SiFerie.AUSSI
+    }
 
     // ---- Les textes ----
 
     /** « 07:00 ». */
     fun heureTexte(heure: Int, minute: Int): String = String.format(Locale.ROOT, "%02d:%02d", heure, minute)
 
-    /** « lun. mar. mer. jeu. ven. », ou `uneFois` sans jour. */
-    fun joursTexte(ctx: Context, jours: Set<Int>, uneFois: String): String {
+    /** « lun. mar. mer. jeu. ven., sauf fériés », ou `uneFois` sans jour. */
+    fun joursTexte(ctx: Context, jours: Set<Int>, uneFois: String, siFerie: SiFerie = SiFerie.HABITUDE): String {
         if (jours.isEmpty()) return uneFois
         val noms = DateFormatSymbols.getInstance(ctx.resources.configuration.locales[0] ?: Locale.getDefault()).shortWeekdays
-        val semaine = JOURS.filter { it in jours }.map { noms[it] }
-        return (semaine + listOfNotNull(ctx.getString(org.unicornradio.app.R.string.reveil_feries_court).takeIf { FERIES in jours })).joinToString(" ")
+        val semaine = JOURS.filter { it in jours }.joinToString(" ") { noms[it] }
+        return semaine + when (siFerie) {
+            SiFerie.HABITUDE -> ""
+            SiFerie.PAS -> ctx.getString(org.unicornradio.app.R.string.reveil_sauf_feries)
+            SiFerie.AUSSI -> ctx.getString(org.unicornradio.app.R.string.reveil_et_feries)
+        }
     }
+
+    /** Le choix « Si jour férié », en clair. */
+    fun siFerieTexte(ctx: Context, siFerie: SiFerie): String = ctx.getString(when (siFerie) {
+        SiFerie.HABITUDE -> org.unicornradio.app.R.string.si_ferie_habitude
+        SiFerie.PAS -> org.unicornradio.app.R.string.si_ferie_pas
+        SiFerie.AUSSI -> org.unicornradio.app.R.string.si_ferie_aussi
+    })
 
     /** « 20 min », « 1 h », « 1 h 45 ». */
     fun dureeTexte(minutes: Int): String = when {
@@ -299,8 +315,8 @@ object Reveil {
 
     private fun versJson(a: Alarme) = JSONObject()
         .put("id", a.id).put("genre", a.genre.name).put("nom", a.nom ?: JSONObject.NULL)
-        .put("heure", a.heure).put("minute", a.minute).put("jours", JSONArray(a.jours.filter { it != FERIES }.sorted()))
-        .put("feries", FERIES in a.jours)
+        .put("heure", a.heure).put("minute", a.minute).put("jours", JSONArray(a.jours.sorted()))
+        .put("si_ferie", a.siFerie.name)
         .put("minutes", a.minutes).put("son", versJson(a.son))
         .put("progressif", a.progressif).put("actif", a.actif).put("fin", a.fin).put("saute", a.saute)
         .put("secours", a.secours?.let { versJson(it) } ?: JSONObject.NULL)
@@ -311,20 +327,27 @@ object Reveil {
     private fun alarmeDe(o: JSONObject): Alarme? {
         val son = o.optJSONObject("son")?.let(::sonDe) ?: return null
         val semaine = o.optJSONArray("jours")?.let { t -> (0 until t.length()).map { t.optInt(it) }.filter { it in 1..7 }.toSet() } ?: emptySet()
-        // Avant la case des fériés : comme dimanche, pour un réveil qui revient ; jamais pour une fois.
-        val feries = if (o.has("feries")) o.optBoolean("feries") else Calendar.SUNDAY in semaine
-        val jours = if (feries) semaine + FERIES else semaine
+        // Avant « Si jour férié » : la case des fériés (cochée, sonner aussi ; décochée, ne pas
+        // sonner), et avant elle, comme dimanche. Le même comportement qu'avant, à l'identique.
+        val siFerie = when {
+            o.has("si_ferie") -> SiFerie.entries.firstOrNull { it.name == o.optString("si_ferie") } ?: SiFerie.HABITUDE
+            o.has("feries") -> if (o.optBoolean("feries")) SiFerie.AUSSI else SiFerie.PAS
+            else -> ancienSiFerie(semaine)
+        }
         return Alarme(
             id = o.optInt("id"),
             genre = if (o.optString("genre") == Genre.COMPTE.name) Genre.COMPTE else Genre.REVEIL,
             nom = if (o.isNull("nom")) null else o.optString("nom").ifBlank { null },
-            heure = o.optInt("heure", 7), minute = o.optInt("minute"), jours = jours,
+            heure = o.optInt("heure", 7), minute = o.optInt("minute"), jours = semaine, siFerie = siFerie,
             minutes = o.optInt("minutes", 20).coerceAtLeast(1), son = son,
             progressif = o.optBoolean("progressif", true), actif = o.optBoolean("actif"), fin = o.optLong("fin"),
             saute = o.optLong("saute"),
             secours = o.optJSONObject("secours")?.let(::stationDe),
         )
     }
+
+    /** Une alarme d'avant les fériés : elle sonnait un jour férié si dimanche était coché. */
+    private fun ancienSiFerie(semaine: Set<Int>) = if (Calendar.SUNDAY in semaine) SiFerie.AUSSI else SiFerie.PAS
 
     private fun versJson(son: Son): JSONObject = when (son) {
         is Son.DeStation -> JSONObject().put("type", "station").put("station", versJson(son.station))
@@ -372,7 +395,8 @@ object Reveil {
             val jours = (ancien?.optJSONArray("jours") ?: p.getString("jours", null)?.let { JSONArray(it) })
                 ?.let { t -> (0 until t.length()).map { t.optInt(it) }.toSet() } ?: JOURS.take(5).toSet()
             if (station != null && heure >= 0) {
-                liste += Alarme(id++, Genre.REVEIL, "Réveil", heure, minute, jours, son = Son.DeStation(station), actif = p.getBoolean("actif", false))
+                liste += Alarme(id++, Genre.REVEIL, "Réveil", heure, minute, jours, son = Son.DeStation(station), actif = p.getBoolean("actif", false),
+                    siFerie = ancienSiFerie(jours))
             }
             if (station != null) {
                 val comptes = JSONArray(p.getString("comptes", "[]"))

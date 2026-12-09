@@ -93,6 +93,10 @@
     <string name="supprimer_dossier_texte">%s et tout ce qu\'il contient seront supprimés.</string>
     <string name="retirer_du_dossier">Retirer du dossier</string>
     <string name="deplacer_vers">Déplacer vers…</string>
+    <string name="deplacer_le_dossier">Déplacer « %s » vers</string>
+    <string name="racine_mes_radios">Mes radios (tout en haut)</string>
+    <string name="dossier_deplace">Déplacé dans %1$s : %2$s</string>
+    <string name="dossier_meme_nom">%1$s a déjà un dossier « %2$s ». Renommez-en un d\'abord.</string>
     <string name="monter">Monter</string>
     <string name="descendre">Descendre</string>
     <string name="rangee_dans">Rangée dans %1$s : %2$s</string>
@@ -154,8 +158,13 @@
     <string name="reveil_heure">L\'heure du réveil</string>
     <string name="reveil_jours">Les jours</string>
     <string name="reveil_une_fois">une fois</string>
-    <string name="reveil_feries">Jours fériés français</string>
-    <string name="reveil_feries_court">fériés</string>
+    <string name="ligne_si_ferie">Si jour férié</string>
+    <string name="si_ferie_habitude">Comme d\'habitude</string>
+    <string name="si_ferie_pas">Ne pas sonner</string>
+    <string name="si_ferie_aussi">Sonner aussi</string>
+    <string name="si_ferie_note">Les jours fériés de France. « Comme d\'habitude » : les jours cochés décident. « Ne pas sonner » : jamais un jour férié. « Sonner aussi » : tous les jours fériés, en plus des jours cochés.</string>
+    <string name="reveil_sauf_feries">, sauf fériés</string>
+    <string name="reveil_et_feries">, et fériés</string>
     <string name="reveil_permission">Android doit autoriser les alarmes et rappels pour Unicorn-Radio.</string>
     <string name="reveil_programme">Réveil programmé : %1$s</string>
     <string name="compte_menu">Compte à rebours…</string>
@@ -248,6 +257,8 @@
     <string name="telechargement_echoue">Le téléchargement a échoué (%s). Vous pouvez prendre le fichier sur la page de la version.</string>
     <string name="ouvrir_la_page">Ouvrir la page</string>
     <string name="ouvrir_le_site">Ouvrir le site de la station</string>
+    <string name="styles_declares">Styles déclarés…</string>
+    <string name="styles_de">Styles de « %s »</string>
     <string name="copier_l_adresse">Copier l\'adresse du flux</string>
     <string name="adresse_copiee">Adresse copiée</string>
     <string name="minuterie">Minuterie d\'extinction</string>

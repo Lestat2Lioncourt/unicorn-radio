@@ -170,8 +170,13 @@ object Annuaire {
             .sortedBy { it.affiche.lowercase(ici) }
     }
 
-    /** Les étiquettes les plus portées. */
-    fun etiquettes(limite: Int = 80): List<Etiquette> {
+    /**
+     * Les étiquettes portées par au moins `minimum` stations en état de marche :
+     * environ 550 à 50 (60s, 50s y sont ; 80 seulement, on s'arrêtait à 363
+     * stations). L'annuaire les rend de la plus portée à la moins portée ;
+     * `limite` borne la réponse.
+     */
+    fun etiquettes(minimum: Int = 50, limite: Int = 1500): List<Etiquette> {
         val tableau = JSONArray(
             demander("/json/tags", mapOf("order" to "stationcount", "reverse" to "true", "hidebroken" to "true", "limit" to limite.toString())),
         )
@@ -179,8 +184,9 @@ object Annuaire {
         for (i in 0 until tableau.length()) {
             val o = tableau.optJSONObject(i) ?: continue
             val nom = o.optString("name").trim()
-            if (nom.isEmpty()) continue
-            liste += Etiquette(nom, o.optInt("stationcount"))
+            val nombre = o.optInt("stationcount")
+            if (nom.isEmpty() || nombre < minimum) continue
+            liste += Etiquette(nom, nombre)
         }
         return liste
     }

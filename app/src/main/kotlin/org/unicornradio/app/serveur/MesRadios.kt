@@ -216,6 +216,32 @@ class MesRadios(private val contexte: Context, private val nom: String) {
         }
     }
 
+    /**
+     * Le dossier, avec ses stations et ses sous-dossiers, sous `vers` (vide :
+     * à la racine), à la fin de ses nouveaux frères. Jamais sous lui-même ni
+     * sous un de ses descendants.
+     */
+    @Synchronized
+    fun deplacerDossier(chemin: List<String>, vers: List<String>) = modifier { s ->
+        if (chemin.isEmpty() || vers.commencePar(chemin)) return@modifier
+        val dossiers = s.dossiers()
+        if (vers.isNotEmpty()) dossiers.assurer(vers)
+        val nouveau = vers + chemin.last()
+        var dernier = -1
+        for (i in 0 until dossiers.length()) {
+            val d = dossiers.optJSONObject(i) ?: continue
+            val c = d.cheminDe() ?: continue
+            if (c.size == nouveau.size && c.dropLast(1) == vers) dernier = maxOf(dernier, d.optInt("ordre", i))
+        }
+        for (i in 0 until dossiers.length()) {
+            val d = dossiers.optJSONObject(i) ?: continue
+            val c = d.cheminDe() ?: continue
+            if (!c.commencePar(chemin)) continue
+            d.put("chemin", JSONArray(nouveau + c.drop(chemin.size)))
+            if (c.size == chemin.size) d.put("ordre", dernier + 1)
+        }
+    }
+
     /** Le dossier et tout ce qu'il contient, sous-dossiers compris ; absent, rien. */
     @Synchronized
     fun supprimerDossier(chemin: List<String>) = modifier { s ->
