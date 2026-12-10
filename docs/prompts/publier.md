@@ -117,7 +117,8 @@ dossiers en place.
 
 ---
 
-Dernière publication : 1.12.1, code 110, le 2026-12-09 (essais 1.12.0 à
+Dernière publication : 1.13.1, code 113, le 2026-12-10 (essais 1.13.0 et
+1.13.0.1, codes 111 et 112). Avant elle, la 1.12.1, code 110, le 2026-12-09 (essais 1.12.0 à
 1.12.0.4, codes 105 à 109). Avant elle, la 1.11.1, code 104, le 2026-12-03 (essais 1.11.0 à
 1.11.0.6, codes 97 à 103). Avant elle, la 1.10.1, code 96, le 2026-12-01 (essais 1.10.0 et
 1.10.0.1, codes 94 et 95). Avant elle, la 1.9.1, code 93, le 2026-11-27 (essais 1.9.0 à
