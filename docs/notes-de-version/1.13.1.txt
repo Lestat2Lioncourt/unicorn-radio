@@ -1,0 +1,15 @@
+[FR] Réveil : l'écran s'allume de nouveau, « Arrêter » arrête tout
+
+Réveil :
+Après une mise à jour d'Android, il arrive que l'autorisation d'allumer l'écran au réveil soit retirée sans prévenir : l'alarme sonne alors sur un écran noir.
+Dès qu'elle manque, les listes « Réveils » et « Comptes à rebours » le signalent par une ligne ⚠ ; un appui mène directement au réglage, même sur les OS qui l'ont retiré de leurs menus.
+« Arrêter » sur une alarme arrête aussi le lecteur : il ne reste plus en pause dans les notifications.
+« Écouter » garde la radio, comme avant.
+
+[EN] Alarm: the screen lights up again, "Stop" stops everything
+
+Alarm:
+After an Android update, the permission to light up the screen when an alarm rings can be withdrawn silently: the alarm then rings on a black screen.
+As soon as it is missing, the "Alarms" and "Countdowns" lists say so with a ⚠ line; a tap leads straight to the setting, even on systems that removed it from their menus.
+"Stop" on an alarm also stops the player: it no longer stays paused in the notifications.
+"Listen" keeps the radio, as before.
