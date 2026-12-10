@@ -1763,7 +1763,13 @@ class MainActivity : AppCompatActivity() {
         val compte = genre == org.unicornradio.app.lecture.Reveil.Genre.COMPTE
         demanderLePleinEcran()
         fenetreDeLignes(getString(if (compte) R.string.comptes_titre else R.string.reveils_titre), chaqueSeconde = compte, fermer = {}) {
-            reveil.alarmes(this, genre).map { a ->
+            // Une mise à jour d'Android peut retirer l'autorisation en silence : on le dit, tant qu'elle manque.
+            val avertissement = if (pleinEcranRefuse()) {
+                listOf(Ligne(getString(R.string.plein_ecran_retire), getString(R.string.plein_ecran_retire_detail), surAppui = { ouvrirLeReglageDuPleinEcran() }))
+            } else {
+                emptyList()
+            }
+            avertissement + reveil.alarmes(this, genre).map { a ->
                 Ligne(
                     titre = a.nom ?: getString(R.string.sans_nom),
                     detail = detailDe(a),
@@ -1820,23 +1826,39 @@ class MainActivity : AppCompatActivity() {
      * mêmes boutons.
      */
     private fun demanderLePleinEcran() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
-        if (getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) return
+        if (!pleinEcranRefuse()) return
         val p = getSharedPreferences("reveil", MODE_PRIVATE)
         if (p.getBoolean("plein_ecran_demande", false)) return
         p.edit().putBoolean("plein_ecran_demande", true).apply()
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.plein_ecran_titre)
             .setMessage(R.string.plein_ecran_explication)
-            .setPositiveButton(R.string.plein_ecran_autoriser) { _, _ ->
-                try {
-                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
-                } catch (e: Exception) {
-                    Log.w(Fichiers.JOURNAL, "réveil : réglage du plein écran introuvable : ${e.message}")
-                }
-            }
+            .setPositiveButton(R.string.plein_ecran_autoriser) { _, _ -> ouvrirLeReglageDuPleinEcran() }
             .setNegativeButton(R.string.pas_maintenant, null)
             .show()
+    }
+
+    /** Android 14 et après : l'écran ne s'allumera pas à l'heure du réveil. */
+    private fun pleinEcranRefuse(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            !getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+
+    /**
+     * Le réglage du plein écran de l'application. Certains téléphones
+     * (HyperOS) l'ont retiré de leurs menus mais l'ouvrent encore ainsi ;
+     * à défaut, la page de l'application dans les paramètres.
+     */
+    private fun ouvrirLeReglageDuPleinEcran() {
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
+        } catch (e: Exception) {
+            Log.w(Fichiers.JOURNAL, "réveil : réglage du plein écran introuvable : ${e.message}")
+            try {
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            } catch (e2: Exception) {
+                Log.w(Fichiers.JOURNAL, "réveil : page de l'application introuvable : ${e2.message}")
+            }
+        }
     }
 
     /** Une notification d'alarme programmée touchée : la liste qui va avec, une fois. */

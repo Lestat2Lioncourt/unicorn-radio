@@ -195,6 +195,8 @@
     <string name="plein_ecran_titre">Allumer l\'écran au réveil</string>
     <string name="plein_ecran_explication">Pour allumer l\'écran quand une alarme sonne, avec Arrêter, +1 min et +10 min, Android doit autoriser Unicorn-Radio à s\'afficher en plein écran. Sans cela, une notification porte les mêmes boutons.</string>
     <string name="plein_ecran_autoriser">Autoriser…</string>
+    <string name="plein_ecran_retire">⚠ L\'écran ne s\'allumera pas au réveil</string>
+    <string name="plein_ecran_retire_detail">Android a retiré l\'autorisation. Toucher pour la redonner.</string>
     <string name="ligne_en_marche">En marche</string>
     <string name="ligne_lance">Lancé</string>
     <string name="ligne_nom">Nom</string>

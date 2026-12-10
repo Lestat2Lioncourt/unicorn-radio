@@ -3,6 +3,15 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-10 — 068 · L'écran du réveil reste noir
+
+Une mise à jour d'Android avait retiré en silence l'autorisation du plein
+écran : le réveil sonnait, l'écran restait éteint. Tant qu'elle manque, une
+ligne ⚠ en tête des listes d'alarmes le dit, et un appui ouvre le réglage,
+même là où le téléphone l'a retiré de ses menus. « Arrêter » sur une
+alarme arrête aussi le lecteur, qui ne reste plus en pause dans les
+notifications.
+
 ## 2026-12-09 — 067 · Déplacer un dossier dans un autre
 
 « Déplacer vers… » dans le menu d'un dossier : la racine ou un autre

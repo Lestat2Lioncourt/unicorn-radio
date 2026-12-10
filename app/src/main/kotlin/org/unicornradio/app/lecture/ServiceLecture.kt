@@ -727,7 +727,9 @@ class ServiceLecture : MediaSessionService() {
 
     /**
      * « Arrêter » : la sonnerie par-dessus s'arrête et l'écoute reprend ; un
-     * réveil se met en pause. Écran refermé (`continuer`) : une station
+     * réveil s'arrête tout à fait, lecteur compris : pas de lecteur en pause
+     * qui reste dans les notifications (sur HyperOS, son île n'a pas de
+     * bouton pour le fermer). Écran refermé (`continuer`) : une station
      * continue, en écoute ordinaire ; une sonnerie s'arrête.
      */
     private fun arreterLeReveil(continuer: Boolean) {
@@ -736,7 +738,13 @@ class ServiceLecture : MediaSessionService() {
             arreterLaCloche(reprendre = true)
         } else if (reveilEnCours) {
             val p = session?.player
-            if (continuer && idQuiSonne != ID_SONNERIE) finirLeReveil() else p?.pause()
+            if (continuer && idQuiSonne != ID_SONNERIE) {
+                finirLeReveil()
+            } else {
+                // La pause finit le réveil (`finDuReveil`) ; l'arrêt retire le lecteur des notifications.
+                p?.pause()
+                if (!continuer) p?.stop()
+            }
         }
         cacherLEcran()
     }

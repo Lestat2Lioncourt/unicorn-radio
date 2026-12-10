@@ -53,6 +53,17 @@ open it on the phone and allow installation from this source when Android
 asks. Later releases are offered inside the app and install over the
 previous one. There is no Play Store listing.
 
+## If the alarm rings on a black screen
+
+To light up the screen when an alarm rings, Android must allow the app to
+show full-screen notifications. An Android update can withdraw this
+permission silently. The alarm lists then start with a line
+“⚠ The screen won't light up when the alarm rings”: tap it and turn the
+switch on. Some phones (Xiaomi HyperOS) no longer show this setting in
+their menus, but the line still opens it. On Xiaomi, the app also needs
+“Display pop-up windows while running in the background”, in its other
+permissions.
+
 ## Building
 
 Android SDK with platform 36 and build-tools 36, a JDK 17 or 21, and the
@@ -124,6 +135,18 @@ Télécharger l'APK de la
 l'ouvrir sur le téléphone et autoriser l'installation depuis cette source
 quand Android le demande. Les versions suivantes sont proposées dans
 l'application et s'installent par-dessus. Pas de Play Store.
+
+## Si le réveil sonne sur un écran noir
+
+Pour allumer l'écran quand une alarme sonne, Android doit autoriser
+l'application à afficher des notifications en plein écran. Une mise à jour
+d'Android peut retirer cette autorisation sans prévenir. Les listes
+d'alarmes commencent alors par une ligne « ⚠ L'écran ne s'allumera pas au
+réveil » : la toucher, puis activer l'interrupteur. Certains téléphones
+(Xiaomi HyperOS) ne montrent plus ce réglage dans leurs menus, mais la
+ligne l'ouvre quand même. Sur Xiaomi, l'application a aussi besoin
+d'« Afficher les fenêtres pop-up lors de l'exécution en arrière-plan »,
+dans ses autres autorisations.
 
 ## Construire
 

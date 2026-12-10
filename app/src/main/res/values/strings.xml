@@ -197,6 +197,8 @@
     <string name="plein_ecran_titre">Turn the screen on for alarms</string>
     <string name="plein_ecran_explication">To turn the screen on when an alarm rings, with Stop, +1 min and +10 min, Android must allow Unicorn-Radio to show full screen. Without it, a notification carries the same buttons.</string>
     <string name="plein_ecran_autoriser">Allow…</string>
+    <string name="plein_ecran_retire">⚠ The screen won\'t light up when the alarm rings</string>
+    <string name="plein_ecran_retire_detail">Android has withdrawn the permission. Tap to grant it again.</string>
     <string name="ligne_en_marche">On</string>
     <string name="ligne_lance">Running</string>
     <string name="ligne_nom">Name</string>
