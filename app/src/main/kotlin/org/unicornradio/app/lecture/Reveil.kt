@@ -236,6 +236,25 @@ object Reveil {
         Annonces.rafraichir(ctx)
     }
 
+    /**
+     * À l'ouverture de l'application : redonner à Android ce que dit la
+     * liste, au cas où il l'aurait perdu (un redémarrage dont l'application
+     * n'a pas été prévenue). Programmer de nouveau une alarme déjà connue la
+     * remplace par elle-même. Sauf celles dont le départ est passé ou
+     * imminent (la station qui démarre deux minutes avant, en muet) : elles
+     * sont en cours, les reprogrammer les ferait partir une seconde fois.
+     */
+    fun toutReprogrammer(ctx: Context) {
+        if (!peutProgrammer(ctx)) return
+        val maintenant = System.currentTimeMillis()
+        for (a in alarmes(ctx).filter { it.actif }) {
+            if (a.genre == Genre.COMPTE && a.fin <= maintenant) continue
+            val avance = if (a.son is Son.DeStation) AVANCE_MS else 0L
+            if (quandApresLeSaut(a, maintenant) - avance <= maintenant + 5_000) continue
+            programmer(ctx, a, maintenant)
+        }
+    }
+
     /** La prochaine heure, aujourd'hui si elle n'est pas passée, un jour choisi s'il y en a. */
     fun prochaine(heure: Int, minute: Int, jours: Set<Int>, maintenant: Calendar, siFerie: SiFerie = SiFerie.HABITUDE): Long {
         val c = (maintenant.clone() as Calendar).apply {
@@ -421,11 +440,47 @@ object Reveil {
         toutProgrammer(ctx)
     }
 
+    /** L'heure du dernier démarrage du téléphone dont l'application a été prévenue. */
+    private const val DEMARRAGE_RECU = "demarrage_recu"
+    /** Le dernier démarrage déjà signalé comme manqué : une fois par démarrage. */
+    private const val DEMARRAGE_SIGNALE = "demarrage_signale"
+    /** Le signal du démarrage arrive un peu après : on ne conclut rien avant. */
+    private const val DELAI_DU_SIGNAL_MS = 5 * 60_000L
+
+    /** L'heure à laquelle le téléphone a démarré, à la seconde près selon l'horloge. */
+    fun demarrageDuTelephone(): Long = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()
+
+    /**
+     * Vrai si le téléphone a redémarré sans que l'application en soit
+     * prévenue (Xiaomi et d'autres bloquent le signal quand le démarrage
+     * automatique est coupé) : Android a effacé les alarmes, et rien ne les
+     * a reprogrammées. Pas si l'application a été installée ou mise à jour
+     * depuis ce démarrage (elle ne pouvait pas le recevoir), ni dans les
+     * premières minutes, ni sans alarme en marche. Une fois par démarrage.
+     */
+    fun demarrageManque(ctx: Context): Boolean {
+        if (android.os.SystemClock.elapsedRealtime() < DELAI_DU_SIGNAL_MS) return false
+        if (alarmes(ctx).none { it.actif }) return false
+        val demarrage = demarrageDuTelephone()
+        val installee = try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime } catch (e: Exception) { 0L }
+        if (installee > demarrage) return false
+        val p = ctx.getSharedPreferences("reveil", Context.MODE_PRIVATE)
+        // L'horloge peut bouger de quelques secondes entre deux calculs : une minute de marge.
+        fun memeDemarrage(t: Long) = kotlin.math.abs(t - demarrage) < 60_000L
+        if (memeDemarrage(p.getLong(DEMARRAGE_RECU, 0L)) || memeDemarrage(p.getLong(DEMARRAGE_SIGNALE, 0L))) return false
+        p.edit().putLong(DEMARRAGE_SIGNALE, demarrage).apply()
+        Log.w(Fichiers.JOURNAL, "réveil : le téléphone a redémarré sans prévenir l'application")
+        return true
+    }
+
     /** Le départ ; ou le téléphone qui redémarre, l'application mise à jour, l'heure changée. */
     class Recepteur : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intention: Intent) {
             if (intention.action != ACTION) {
                 toutProgrammer(ctx)
+                if (intention.action == Intent.ACTION_BOOT_COMPLETED) {
+                    ctx.getSharedPreferences("reveil", Context.MODE_PRIVATE).edit().putLong(DEMARRAGE_RECU, demarrageDuTelephone()).apply()
+                }
                 return
             }
             val id = intention.getIntExtra(ID, -1)

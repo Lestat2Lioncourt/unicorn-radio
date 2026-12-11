@@ -88,6 +88,11 @@ object Annonces {
         }
     }
 
+    /** Android 14 et après : l'écran ne s'allumera pas à l'heure du réveil. */
+    fun pleinEcranRefuse(ctx: Context): Boolean =
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() == false
+
     private fun base(ctx: Context, genre: Reveil.Genre): NotificationCompat.Builder {
         val ouvrir = PendingIntent.getActivity(
             ctx, if (genre == Reveil.Genre.COMPTE) 4 else 5,

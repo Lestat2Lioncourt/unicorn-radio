@@ -3,6 +3,15 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-11 — 069 · Chaque mise à jour retire le plein écran
+
+Sur HyperOS, chaque mise à jour de l'application retire l'autorisation
+d'allumer l'écran au réveil. À chaque ouverture, tant qu'une alarme est en
+marche et que l'autorisation manque, une fenêtre le dit et mène au réglage.
+Les alarmes sont aussi redonnées à Android à chaque ouverture, et un
+redémarrage du téléphone dont l'application n'a pas été prévenue
+(démarrage automatique coupé) est signalé.
+
 ## 2026-12-10 — 068 · L'écran du réveil reste noir
 
 Une mise à jour d'Android avait retiré en silence l'autorisation du plein

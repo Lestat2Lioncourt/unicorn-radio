@@ -550,6 +550,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Android a pu perdre les alarmes (un redémarrage dont l'application n'a pas été prévenue) : on les redonne.
+        reveil.toutReprogrammer(this)
+        if (!avertirDuDemarrage()) avertirDuPleinEcran()
         val jeton = SessionToken(this, ComponentName(this, ServiceLecture::class.java))
         controleurFutur = MediaController.Builder(this, jeton).buildAsync().also { futur ->
             futur.addListener({
@@ -1839,9 +1842,62 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Android 14 et après : l'écran ne s'allumera pas à l'heure du réveil. */
-    private fun pleinEcranRefuse(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-            !getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+    private fun pleinEcranRefuse(): Boolean = org.unicornradio.app.lecture.Annonces.pleinEcranRefuse(this)
+
+    /**
+     * Le téléphone a redémarré sans prévenir l'application : ses réveils ne
+     * sonnaient plus jusqu'à cette ouverture (ils viennent d'être
+     * reprogrammés). On le dit, une fois par démarrage, avec le chemin du
+     * démarrage automatique de Xiaomi, ou à défaut la page de l'application.
+     */
+    private fun avertirDuDemarrage(): Boolean {
+        if (!reveil.demarrageManque(this)) return false
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.redemarrage_titre)
+            .setMessage(R.string.redemarrage_message)
+            .setPositiveButton(R.string.redemarrage_autoriser) { _, _ -> ouvrirLeDemarrageAutomatique() }
+            .setNegativeButton(R.string.pas_maintenant, null)
+            .show()
+        return true
+    }
+
+    private fun ouvrirLeDemarrageAutomatique() {
+        retourDuReglage = true
+        val xiaomi = Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))
+        try {
+            startActivity(xiaomi)
+        } catch (e: Exception) {
+            Log.w(Fichiers.JOURNAL, "réveil : page du démarrage automatique introuvable : ${e.message}")
+            try {
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            } catch (e2: Exception) {
+                Log.w(Fichiers.JOURNAL, "réveil : page de l'application introuvable : ${e2.message}")
+            }
+        }
+    }
+
+    private var avertissementDuPleinEcran: androidx.appcompat.app.AlertDialog? = null
+    private var retourDuReglage = false
+
+    /**
+     * À chaque ouverture : une alarme en marche et l'autorisation du plein
+     * écran partie, on le dit, jusqu'à ce qu'elle revienne. Une mise à jour
+     * de l'application l'enlève sur certains téléphones (HyperOS), et
+     * HyperOS empêche aussi l'application de démarrer pour le dire juste
+     * après (068). Pas au retour du réglage : on vient d'y aller.
+     */
+    private fun avertirDuPleinEcran() {
+        if (retourDuReglage) { retourDuReglage = false; return }
+        if (avertissementDuPleinEcran?.isShowing == true) return
+        if (!pleinEcranRefuse()) return
+        if (reveil.alarmes(this).none { it.actif }) return
+        avertissementDuPleinEcran = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.plein_ecran_retire)
+            .setMessage(R.string.plein_ecran_ouverture)
+            .setPositiveButton(R.string.plein_ecran_autoriser) { _, _ -> ouvrirLeReglageDuPleinEcran() }
+            .setNegativeButton(R.string.pas_maintenant, null)
+            .show()
+    }
 
     /**
      * Le réglage du plein écran de l'application. Certains téléphones
@@ -1849,6 +1905,7 @@ class MainActivity : AppCompatActivity() {
      * à défaut, la page de l'application dans les paramètres.
      */
     private fun ouvrirLeReglageDuPleinEcran() {
+        retourDuReglage = true
         try {
             startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
         } catch (e: Exception) {

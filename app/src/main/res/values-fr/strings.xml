@@ -197,6 +197,10 @@
     <string name="plein_ecran_autoriser">Autoriser…</string>
     <string name="plein_ecran_retire">⚠ L\'écran ne s\'allumera pas au réveil</string>
     <string name="plein_ecran_retire_detail">Android a retiré l\'autorisation. Toucher pour la redonner.</string>
+    <string name="plein_ecran_ouverture">Une alarme est en marche, mais Android ne permet plus à Unicorn-Radio d\'allumer l\'écran quand elle sonne : elle sonnera sur un écran noir. Une mise à jour de l\'application ou d\'Android peut retirer cette autorisation.</string>
+    <string name="redemarrage_titre">⚠ Le téléphone a redémarré sans prévenir l\'application</string>
+    <string name="redemarrage_message">Android efface les réveils quand le téléphone redémarre, et l\'application n\'a pas pu les reprogrammer : ils ne sonnaient plus. Ils viennent de l\'être. Pour que ça n\'arrive plus, autorisez Unicorn-Radio dans « Démarrage automatique ».</string>
+    <string name="redemarrage_autoriser">Autoriser…</string>
     <string name="ligne_en_marche">En marche</string>
     <string name="ligne_lance">Lancé</string>
     <string name="ligne_nom">Nom</string>
