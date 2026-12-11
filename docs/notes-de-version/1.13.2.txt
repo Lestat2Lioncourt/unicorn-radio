@@ -1,0 +1,15 @@
+[FR] Réveil : Message à l'ouverture si l'écran ne s'allumera pas
+
+Réveil :
+Une mise à jour de l'application peut, elle aussi, retirer l'autorisation d'allumer l'écran au réveil.
+Tant qu'elle manque et qu'une alarme est en marche, une fenêtre le signale à chaque ouverture de l'application, avec un bouton qui mène au réglage.
+À chaque ouverture, les réveils sont redonnés à Android : un réveil effacé sans prévenir est rétabli.
+Si le téléphone a redémarré sans que l'application en soit prévenue, ses réveils ne sonnaient plus : une fenêtre le dit, et propose d'autoriser le « Démarrage automatique ».
+
+[EN] Alarm: message on opening if the screen won't light up
+
+Alarm:
+An update of the app can also withdraw the permission to light up the screen when an alarm rings.
+As long as it is missing and an alarm is on, a dialog says so each time the app opens, with a button leading to the setting.
+Each time the app opens, alarms are handed to Android again: an alarm erased silently is restored.
+If the phone restarted without the app being told, its alarms would no longer ring: a dialog says so, and offers to allow "Autostart".
