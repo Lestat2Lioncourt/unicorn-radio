@@ -41,13 +41,23 @@ Dans `app/build.gradle.kts` : `versionName = "X.Y.Z"` et `versionCode`,
 entier qui **monte de un à chaque APK**, essai ou release ; Android refuse
 d'installer par-dessus un `versionCode` égal ou plus petit.
 
-**La règle des numéros**, décidée le 2026-11-11 : l'APK d'essai d'une
-version porte un numéro en `.0` (1.2.0), la release le même numéro en `.1`
-(1.2.1), avec un `versionCode` plus grand. Le téléphone qui a l'essai voit
-donc la release comme plus récente, et la mise à jour lui est proposée.
-La version suivante repart du numéro mineur au-dessus (1.3.0, puis
-1.3.1). Un second essai avant la release prend un quatrième chiffre
-(1.2.0.1, puis 1.2.0.2). La 1.2.x regroupe ce qui est venu depuis la 1.1.0.
+**La règle des numéros**, revue le 2026-12-11 : le numéro de la release
+suit son contenu.
+
+- Un correctif monte le troisième chiffre (1.13.1 → 1.13.2).
+- Une fonction nouvelle ou un changement de l'expérience monte le second
+  (1.13.2 → 1.14.0).
+- En cas de doute, on en parle avant.
+
+Les APK d'essai prennent le numéro de la version en production suivi d'un
+quatrième chiffre (1.13.1.1, 1.13.1.2…) : toujours plus petits que la
+release qui suivra, parce que la mise à jour de l'application compare les
+`versionName`. Le téléphone qui a l'essai voit donc la release comme plus
+récente, et la mise à jour lui est proposée.
+
+Jusqu'à la 1.13.1, la règle du 2026-11-11 : essais en `.0` (1.2.0, 1.2.0.1…),
+release en `.1`, la suivante au numéro mineur au-dessus, quel qu'en soit
+le contenu.
 
 ### 2. Le commit de version
 
