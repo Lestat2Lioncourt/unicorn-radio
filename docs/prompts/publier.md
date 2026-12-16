@@ -127,7 +127,8 @@ dossiers en place.
 
 ---
 
-Dernière publication : 1.13.2, code 117, le 2026-12-11 (essais 1.13.9.1,
+Dernière publication : 1.14.0, code 120, le 2026-12-16 (essais 1.13.2.1 et
+1.13.2.2, codes 118 et 119). Avant elle, la 1.13.2, code 117, le 2026-12-11 (essais 1.13.9.1,
 1.13.1.2 et 1.13.1.3, codes 114 à 116). Avant elle, la 1.13.1, code 113, le 2026-12-10 (essais 1.13.0 et
 1.13.0.1, codes 111 et 112). Avant elle, la 1.12.1, code 110, le 2026-12-09 (essais 1.12.0 à
 1.12.0.4, codes 105 à 109). Avant elle, la 1.11.1, code 104, le 2026-12-03 (essais 1.11.0 à
