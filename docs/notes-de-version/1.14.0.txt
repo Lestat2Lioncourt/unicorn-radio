@@ -1,0 +1,13 @@
+[FR] Recherche : mettre toutes les radios sélectionnées dans un dossier, sans doublon
+
+Recherche :
+« Ranger les 48 dans… », à côté du compte des résultats : la liste des stations, toutes cochées ; on décoche celles qu'on ne veut pas, puis on choisit le dossier.
+Les stations déjà dans le dossier sont passées.
+Une station présente n'a plus qu'une ligne : celle avec la meilleure qualité.
+
+[EN] Search: put all selected stations into a folder, without duplicates
+
+Search:
+"File all 48 under…", next to the result count: the list of stations, all checked; uncheck the ones you don't want, then choose the folder.
+Stations already in the folder are skipped.
+A station now has a single line: the one with the best quality.
