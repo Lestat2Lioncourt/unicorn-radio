@@ -3,6 +3,20 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-15 — 071 · Les doublons de la recherche
+
+Une ligne par station dans le résultat d'une recherche, plus une par fiche
+de l'annuaire : groupées par adresse du flux puis par nom nettoyé dans le
+même pays, comme sur le bureau, sans ses pastilles. De chaque groupe reste
+la meilleure qualité, le plus fort débit.
+
+## 2026-12-15 — 070 · Tout le résultat dans un dossier
+
+« Ranger les 48 dans… » à côté du compte des résultats d'une recherche :
+la liste des stations, toutes cochées, on décoche ce qu'on ne veut pas,
+puis le dossier. Celles déjà là sont passées ; un seul enregistrement, et
+le serveur apparié suit par le geste qu'il connaît.
+
 ## 2026-12-11 — 069 · Chaque mise à jour retire le plein écran
 
 Sur HyperOS, chaque mise à jour de l'application retire l'autorisation

@@ -421,4 +421,17 @@
         <item quantity="one">%d radio added</item>
         <item quantity="other">%d radios added</item>
     </plurals>
+    <!-- The whole result of a search into a folder -->
+    <plurals name="ranger_le_resultat">
+        <item quantity="one">File the station under…</item>
+        <item quantity="other">File all %d under…</item>
+    </plurals>
+    <plurals name="n_radios_cochees">
+        <item quantity="one">%d station checked</item>
+        <item quantity="other">%d stations checked</item>
+    </plurals>
+    <plurals name="radios_rangees">
+        <item quantity="one">%1$d station filed under %2$s</item>
+        <item quantity="other">%1$d stations filed under %2$s</item>
+    </plurals>
 </resources>

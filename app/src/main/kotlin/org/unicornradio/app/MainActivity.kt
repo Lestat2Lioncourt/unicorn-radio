@@ -24,6 +24,7 @@ import android.util.Log
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
+import android.widget.Button
 import android.widget.ArrayAdapter
 import android.text.InputType
 import android.widget.EditText
@@ -64,6 +65,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.unicornradio.app.annuaire.Annuaire
+import org.unicornradio.app.annuaire.Doublons
 import org.unicornradio.app.annuaire.Retrouver
 import org.unicornradio.app.fichier.EcritureFichier
 import org.unicornradio.app.fichier.Fichiers
@@ -145,6 +147,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rechercheLangue: Spinner
     private lateinit var rechercheMicro: ImageButton
     private lateinit var rechercheEtat: TextView
+    private lateinit var rechercheRanger: Button
     private lateinit var onglets: MaterialButtonToggleGroup
     private lateinit var podcastsPanneau: View
     private lateinit var podcastsNom: EditText
@@ -354,6 +357,8 @@ class MainActivity : AppCompatActivity() {
         rechercheLangue = findViewById(R.id.rechercheLangue)
         rechercheMicro = findViewById(R.id.rechercheMicro)
         rechercheEtat = findViewById(R.id.rechercheEtat)
+        rechercheRanger = findViewById(R.id.rechercheRanger)
+        rechercheRanger.setOnClickListener { cocherLeResultat() }
         onglets = findViewById(R.id.onglets)
         podcastsPanneau = findViewById(R.id.podcasts)
         podcastsNom = findViewById(R.id.podcastsNom)
@@ -1412,17 +1417,19 @@ class MainActivity : AppCompatActivity() {
         if (nom.length < 2 && codePays == null && style == null && langue == null) {
             resultats = emptyList()
             rechercheEtat.text = etatDeDepart()
+            montrerLeRangement()
             afficher()
             return
         }
         rechercheEtat.text = getString(R.string.recherche_en_cours)
         lifecycleScope.launch {
             try {
-                val trouvees = withContext(Dispatchers.IO) { Annuaire.chercher(nom, codePays, style, langue = langue) }
+                val trouvees = withContext(Dispatchers.IO) { Doublons.reduire(Annuaire.chercher(nom, codePays, style, langue = langue)) }
                 if (g != generation || !modeRecherche) return@launch
                 resultats = trouvees
                 rechercheEtat.text = if (trouvees.isEmpty()) getString(R.string.recherche_rien)
                 else getString(R.string.recherche_nombre, trouvees.size)
+                montrerLeRangement()
                 afficher()
                 liste.scrollToPosition(0)
             } catch (e: Exception) {
@@ -1431,6 +1438,73 @@ class MainActivity : AppCompatActivity() {
                 rechercheEtat.text = getString(R.string.annuaire_injoignable, e.message)
             }
         }
+    }
+
+    /** « Ranger les 48 dans… » sous la recherche, tant qu'elle a des résultats. */
+    private fun montrerLeRangement() {
+        val n = resultats.size
+        rechercheRanger.visibility = if (n > 0) View.VISIBLE else View.GONE
+        if (n > 0) rechercheRanger.text = resources.getQuantityString(R.plurals.ranger_le_resultat, n, n)
+    }
+
+    /**
+     * Tout le résultat de la recherche, coché : on décoche ce qu'on ne veut
+     * pas, puis « Ranger dans… » mène aux dossiers. Le titre suit le compte.
+     */
+    private fun cocherLeResultat() {
+        val stations = resultats.toList()
+        if (stations.isEmpty()) return
+        val coches = BooleanArray(stations.size) { true }
+        val noms = stations.map { s -> listOfNotNull(s.nom, s.pays?.takeIf { it.isNotBlank() }).joinToString("  ·  ") }.toTypedArray()
+        fun titre() = resources.getQuantityString(R.plurals.n_radios_cochees, coches.count { it }, coches.count { it })
+        lateinit var fenetre: androidx.appcompat.app.AlertDialog
+        fenetre = MaterialAlertDialogBuilder(this)
+            .setTitle(titre())
+            .setMultiChoiceItems(noms, coches) { _, i, coche ->
+                coches[i] = coche
+                fenetre.setTitle(titre())
+                fenetre.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.isEnabled = coches.any { it }
+            }
+            .setPositiveButton(R.string.ranger_dans) { _, _ ->
+                rangerPlusieurs(stations.filterIndexed { i, _ -> coches[i] })
+            }
+            .setNegativeButton(R.string.annuler, null)
+            .show()
+    }
+
+    /**
+     * Les stations choisies dans un dossier : la même liste que pour une
+     * seule, grisé le dossier qui les a déjà toutes. Celles déjà là sont
+     * passées ; un seul enregistrement, une seule relecture. Apparié, le
+     * serveur reçoit le geste qu'il connaît, une station après l'autre.
+     */
+    private fun rangerPlusieurs(stations: List<Station>) {
+        if (stations.isEmpty()) return
+        val dossiers = (maListe.charger()?.tousLesDossiers() ?: emptyList()).filter { it.chemin != null }
+        val dejaToutes = dossiers.map { d -> stations.all { s -> d.stations.any { it.uuid == s.uuid } } }
+        val noms = dossiers.map { it.chemin!!.joinToString(" / ") } + getString(R.string.nouveau_dossier)
+        val liste = object : ArrayAdapter<String>(this, android.R.layout.select_dialog_item, noms) {
+            override fun areAllItemsEnabled() = false
+            override fun isEnabled(position: Int) = !(dejaToutes.getOrNull(position) ?: false)
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                super.getView(position, convertView, parent).apply { alpha = if (isEnabled(position)) 1f else 0.38f }
+        }
+        val ranger = { chemin: List<String> ->
+            val dedans = dossiers.firstOrNull { it.chemin == chemin }?.stations?.map { it.uuid }?.toSet() ?: emptySet()
+            val nouvelles = stations.filter { it.uuid !in dedans }.distinctBy { it.uuid }
+            agir(
+                message = resources.getQuantityString(R.plurals.radios_rangees, nouvelles.size, nouvelles.size, chemin.last()),
+                surJournal = { j -> nouvelles.forEach { j.dossierAjouter(chemin, it) } },
+            ) { it.ajouterAuDossier(chemin, nouvelles) }
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ranger_dans)
+            .setAdapter(liste) { _, i ->
+                if (i < dossiers.size) ranger(dossiers[i].chemin!!)
+                else demanderUnNom(R.string.nouveau_dossier) { nom -> ranger(listOf(nom)) }
+            }
+            .setNegativeButton(R.string.annuler, null)
+            .show()
     }
 
     // ---- Les gestes sur ma liste ----

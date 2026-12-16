@@ -259,6 +259,15 @@ class MesRadios(private val contexte: Context, private val nom: String) {
         if (stations.indexDeStation(station.uuid) < 0) stations.put(EcritureFichier.fiche(station, stations.length()))
     }
 
+    /** Plusieurs d'un coup, dans l'ordre donné, en un seul enregistrement ; celles déjà là, passées. */
+    @Synchronized
+    fun ajouterAuDossier(chemin: List<String>, stations: List<Station>) = modifier { s ->
+        val dedans = s.dossiers().assurer(chemin).stationsDe()
+        for (station in stations) {
+            if (dedans.indexDeStation(station.uuid) < 0) dedans.put(EcritureFichier.fiche(station, dedans.length()))
+        }
+    }
+
     /** Retirée du dossier ; absent, rien. */
     @Synchronized
     fun retirerDuDossier(chemin: List<String>, uuid: String) = modifier { s ->

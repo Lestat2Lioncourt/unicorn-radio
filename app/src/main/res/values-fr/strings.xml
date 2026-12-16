@@ -416,4 +416,17 @@
         <item quantity="one">%d radio ajoutée</item>
         <item quantity="other">%d radios ajoutées</item>
     </plurals>
+    <!-- Tout le résultat d'une recherche dans un dossier -->
+    <plurals name="ranger_le_resultat">
+        <item quantity="one">Ranger la station dans…</item>
+        <item quantity="other">Ranger les %d dans…</item>
+    </plurals>
+    <plurals name="n_radios_cochees">
+        <item quantity="one">%d radio cochée</item>
+        <item quantity="other">%d radios cochées</item>
+    </plurals>
+    <plurals name="radios_rangees">
+        <item quantity="one">%1$d radio rangée dans %2$s</item>
+        <item quantity="other">%1$d radios rangées dans %2$s</item>
+    </plurals>
 </resources>
