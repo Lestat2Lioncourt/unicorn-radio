@@ -104,7 +104,7 @@ object Annonces {
         return NotificationCompat.Builder(ctx, CANAL)
             .setSmallIcon(R.drawable.ic_licorne)
             .setColor(ctx.getColor(R.color.licorne))
-            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.logo))
+            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(ctx.resources, Fetes.logo()))
             .setContentIntent(ouvrir)
             .setOngoing(true)
             .setSilent(true)

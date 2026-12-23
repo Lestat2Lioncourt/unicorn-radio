@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import coil.load
+import org.unicornradio.app.lecture.ServiceLecture
 import org.unicornradio.app.lecture.Spectre
 
 /**
@@ -61,7 +62,7 @@ object ModeTele {
         if (ecran != null) {
             fermerLeSecondEcran()
             val p = Presentation(a, ecran)
-            val vue = construire(p.context, affiche) { }
+            val vue = construire(p.context, affiche, son = Son.MONTRE) { }
             p.setContentView(vue.racine)
             p.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             p.setOnDismissListener { vue.arreter(); if (surEcran === p) surEcran = null }
@@ -84,7 +85,7 @@ object ModeTele {
 
     private fun surLeTelephone(a: AppCompatActivity, affiche: () -> Affiche) {
         val fenetre = Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val vue = construire(a, affiche) { fenetre.dismiss() }
+        val vue = construire(a, affiche, son = Son.BOUTON) { fenetre.dismiss() }
         vue.racine.setOnLongClickListener { ReglagesSon.spectre(a) { vue.spectre.relancer() }; true }
         fenetre.setContentView(vue.racine)
         val w = fenetre.window
@@ -109,8 +110,15 @@ object ModeTele {
 
     internal class Vue(val racine: View, val spectre: VueSpectre, val arreter: () -> Unit)
 
+    /**
+     * Le haut-parleur en haut à gauche : un bouton sur le téléphone ; sur un
+     * second écran, qu'on ne touche pas, l'icône barrée seulement quand le
+     * son est coupé ; rien sur l'écran du réveil.
+     */
+    internal enum class Son { AUCUN, BOUTON, MONTRE }
+
     /** La vue du mode télé ; l'écran du réveil la reprend, ses boutons par-dessus. */
-    internal fun construire(ctx: Context, affiche: () -> Affiche, surAppui: () -> Unit): Vue {
+    internal fun construire(ctx: Context, affiche: () -> Affiche, son: Son = Son.AUCUN, surAppui: () -> Unit): Vue {
         fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
         val marge = dp(32)
         val fond = FrameLayout(ctx).apply { setBackgroundColor(Color.BLACK) }
@@ -128,6 +136,23 @@ object ModeTele {
         }
         fond.addView(heure, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
             setMargins(0, dp(16), marge, 0)
+        })
+
+        val hautParleur = ImageView(ctx).apply {
+            setColorFilter(Color.argb(220, 255, 255, 255))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            visibility = View.GONE
+            if (son == Son.BOUTON) {
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                isClickable = true
+                setOnClickListener {
+                    ServiceLecture.enCours?.couperLeSon(!ServiceLecture.sonCoupe)
+                    montrerLeSon(this, son)
+                }
+            }
+        }
+        fond.addView(hautParleur, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.TOP or Gravity.START).apply {
+            setMargins(marge - dp(12), dp(4), 0, 0)
         })
 
         // En bas : le logo (ou les initiales), le nom, le titre.
@@ -160,11 +185,15 @@ object ModeTele {
             addView(cadreLogo, LinearLayout.LayoutParams(dp(120), dp(120)))
             addView(textes, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
+        // En bas à droite, le logo d'Unicorn-Radio, celui du jour : un peu plus petit que celui de la station.
+        val logoDuJour = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        bas.addView(logoDuJour, LinearLayout.LayoutParams(dp(96), dp(96)).apply { marginStart = dp(24) })
         fond.addView(bas, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         fond.setOnClickListener { surAppui() }
 
         val minuterie = Handler(Looper.getMainLooper())
         var logoMontre: Uri? = null
+        var logoDuJourMontre = 0
         var premier = true
         val ecrire = object : Runnable {
             override fun run() {
@@ -181,10 +210,24 @@ object ModeTele {
                     if (a.logo != null) logo.load(a.logo) { listener(onSuccess = { _, _ -> initiales.visibility = View.GONE }) }
                     else logo.setImageDrawable(null)
                 }
+                montrerLeSon(hautParleur, son)
+                val duJour = org.unicornradio.app.lecture.Fetes.logoGrand()
+                if (duJour != logoDuJourMontre) { logoDuJourMontre = duJour; logoDuJour.setImageResource(duJour) }
                 minuterie.postDelayed(this, 1_000)
             }
         }
         ecrire.run()
         return Vue(fond, spectre) { minuterie.removeCallbacks(ecrire) }
+    }
+
+    private fun montrerLeSon(v: ImageView, son: Son) {
+        val coupe = ServiceLecture.sonCoupe
+        v.visibility = when (son) {
+            Son.AUCUN -> View.GONE
+            Son.BOUTON -> View.VISIBLE
+            Son.MONTRE -> if (coupe) View.VISIBLE else View.GONE
+        }
+        v.setImageResource(if (coupe) R.drawable.ic_son_coupe else R.drawable.ic_son)
+        v.contentDescription = v.context.getString(if (coupe) R.string.remettre_le_son else R.string.couper_le_son)
     }
 }

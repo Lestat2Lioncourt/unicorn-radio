@@ -407,6 +407,16 @@
                     android:visibility="gone"
                     app:tint="?attr/colorPrimary" />
 
+                <!-- Le son coupé ou remis : la lecture continue, en silence. -->
+                <ImageButton
+                    android:id="@+id/lectureSon"
+                    android:layout_width="40dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/couper_le_son"
+                    android:src="@drawable/ic_son"
+                    app:tint="?attr/colorPrimary" />
+
                 <!-- La minuterie d'extinction : l'icône, et à côté les minutes qui restent quand elle est programmée. -->
                 <LinearLayout
                     android:id="@+id/lectureMinuterie"

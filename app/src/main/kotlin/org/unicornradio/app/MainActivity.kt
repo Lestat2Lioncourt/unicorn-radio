@@ -138,6 +138,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lectureSuivant: ImageButton
     private lateinit var lectureMinuterie: View
     private lateinit var lectureAime: ImageButton
+    private lateinit var lectureSon: ImageButton
     private lateinit var lectureMinuterieIcone: ImageView
     private lateinit var lectureMinuterieEtat: TextView
     private lateinit var recherche: View
@@ -348,6 +349,9 @@ class MainActivity : AppCompatActivity() {
         lectureMinuterie = findViewById(R.id.lectureMinuterie)
         lectureAime = findViewById(R.id.lectureAime)
         lectureAime.setOnClickListener { aimerLeTitreEnCours() }
+        lectureSon = findViewById(R.id.lectureSon)
+        lectureSon.setOnClickListener { basculerLeSon() }
+        TooltipCompat.setTooltipText(lectureSon, getString(R.string.couper_le_son))
         lectureMinuterieIcone = findViewById(R.id.lectureMinuterieIcone)
         lectureMinuterieEtat = findViewById(R.id.lectureMinuterieEtat)
         recherche = findViewById(R.id.recherche)
@@ -558,6 +562,7 @@ class MainActivity : AppCompatActivity() {
         // Android a pu perdre les alarmes (un redémarrage dont l'application n'a pas été prévenue) : on les redonne.
         reveil.toutReprogrammer(this)
         if (!avertirDuDemarrage()) avertirDuPleinEcran()
+        rafraichirLeSon()
         val jeton = SessionToken(this, ComponentName(this, ServiceLecture::class.java))
         controleurFutur = MediaController.Builder(this, jeton).buildAsync().also { futur ->
             futur.addListener({
@@ -1291,7 +1296,8 @@ class MainActivity : AppCompatActivity() {
         onglets.visibility = if (racine) View.VISIBLE else View.GONE
         barre.navigationIcon = if (racine) null else getDrawable(R.drawable.ic_retour)
         // À la racine, le logo devant le nom ; dans un dossier, la flèche retour prend sa place.
-        barre.logo = if (racine) getDrawable(R.drawable.logo) else null
+        barre.logo = if (racine) getDrawable(org.unicornradio.app.lecture.Fetes.logo()) else null
+        brancherLeLogo()
         titrer(noeud?.titre ?: getString(R.string.app_name), if (racine) sousTitreDeLaRacine() else null)
         if (noeud == null) {
             videTexte.text = if (apparie) getString(R.string.copie_absente, serveur.nom) else getString(R.string.aucun_fichier)
@@ -2498,7 +2504,8 @@ class MainActivity : AppCompatActivity() {
         val accueil = p == null && !file
         retour.isEnabled = true
         barre.navigationIcon = if (accueil) null else getDrawable(R.drawable.ic_retour)
-        barre.logo = if (accueil) getDrawable(R.drawable.logo) else null
+        barre.logo = if (accueil) getDrawable(org.unicornradio.app.lecture.Fetes.logo()) else null
+        brancherLeLogo()
         titrer(
             when {
                 p != null -> p.nom
@@ -3094,6 +3101,52 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** Le logo de la barre, celui du jour : un appui l'ouvre en grand. La barre ne le rend pas cliquable d'elle-même. */
+    private fun brancherLeLogo() {
+        val d = barre.logo ?: return
+        for (i in 0 until barre.childCount) {
+            val v = barre.getChildAt(i)
+            if (v is ImageView && v.drawable === d) {
+                v.setOnClickListener { montrerLeLogoEnGrand() }
+                v.contentDescription = getString(R.string.app_name)
+                return
+            }
+        }
+    }
+
+    /** Le logo du jour en grand, sur fond noir ; un appui n'importe où le referme. */
+    private fun montrerLeLogoEnGrand() {
+        val fenetre = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val m = resources.displayMetrics
+        val cote = (minOf(m.widthPixels, m.heightPixels) * 0.8f).toInt()
+        val fond = android.widget.FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            setOnClickListener { fenetre.dismiss() }
+        }
+        val image = ImageView(this).apply {
+            setImageResource(org.unicornradio.app.lecture.Fetes.logoGrand())
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = getString(R.string.app_name)
+            setOnClickListener { fenetre.dismiss() }
+        }
+        fond.addView(image, android.widget.FrameLayout.LayoutParams(cote, cote, android.view.Gravity.CENTER))
+        fenetre.setContentView(fond)
+        fenetre.show()
+    }
+
+    /** Le bouton haut-parleur : le son d'Unicorn-Radio coupé ou remis, la lecture continue. */
+    private fun basculerLeSon() {
+        ServiceLecture.enCours?.couperLeSon(!ServiceLecture.sonCoupe)
+        rafraichirLeSon()
+    }
+
+    /** Barré quand le son est coupé ; relu avec la ligne de lecture et au retour, un réveil le remet de lui-même. */
+    private fun rafraichirLeSon() {
+        val coupe = ServiceLecture.sonCoupe
+        lectureSon.setImageResource(if (coupe) R.drawable.ic_son_coupe else R.drawable.ic_son)
+        lectureSon.contentDescription = getString(if (coupe) R.string.remettre_le_son else R.string.couper_le_son)
+    }
+
     /** Le mode télé : la station ou l'épisode, le titre en cours et le logo, relus chaque seconde. */
     private fun ouvrirLeSpectreEnGrand() {
         ModeTele.ouvrir(this) {
@@ -3105,7 +3158,7 @@ class MainActivity : AppCompatActivity() {
                 val nom = (fiche.station ?: fiche.title ?: "").toString()
                 val titre = if (element.estUnEpisode) fiche.artist?.toString()
                 else c.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() && it != nom }
-                ModeTele.Affiche(nom, titre, fiche.artworkUri?.takeIf { it != org.unicornradio.app.lecture.LOGO_PAR_DEFAUT })
+                ModeTele.Affiche(nom, titre, fiche.artworkUri?.takeIf { !org.unicornradio.app.lecture.estLeLogoParDefaut(it) })
             }
         }
     }
@@ -3390,6 +3443,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             lectureAime.visibility = View.GONE
         }
+        rafraichirLeSon()
         val enLecture = c.playWhenReady && erreur == null
         lectureBouton.setImageResource(if (enLecture) R.drawable.ic_pause else R.drawable.ic_lecture)
         lectureBouton.contentDescription = getString(if (enLecture) R.string.pause else R.string.lire)
@@ -3404,7 +3458,7 @@ class MainActivity : AppCompatActivity() {
             .take(2).joinToString("") { it.first().uppercaseChar().toString() }
         lectureInitiales.visibility = View.VISIBLE
         // Le logo par défaut est pour le lecteur d'Android ; ici, sans logo, les initiales.
-        val logo = fiche.artworkUri?.takeIf { it != org.unicornradio.app.lecture.LOGO_PAR_DEFAUT }
+        val logo = fiche.artworkUri?.takeIf { !org.unicornradio.app.lecture.estLeLogoParDefaut(it) }
         if (logo != null) {
             lectureLogo.load(logo) { listener(onSuccess = { _, _ -> lectureInitiales.visibility = View.GONE }) }
         } else {

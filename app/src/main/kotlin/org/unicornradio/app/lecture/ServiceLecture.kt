@@ -73,6 +73,32 @@ class ServiceLecture : MediaSessionService() {
         /** Vrai tant que l'écran du réveil doit rester : il se ferme de lui-même ensuite. */
         val reveilAffiche: Boolean
             get() = enCours?.ecranVoulu == true
+
+        /** Le son coupé par le bouton haut-parleur : la lecture continue, en silence. */
+        val sonCoupe: Boolean
+            get() = enCours?.coupe == true
+    }
+
+    /**
+     * Le son coupé à la main, par-dessus tout le reste : le joueur reçoit 0,
+     * et le volume que veulent la montée du réveil, le fondu de la minuterie
+     * ou la sourdine d'avant l'heure dite est gardé dans `volumeVoulu`, rendu
+     * quand le son revient. Un réveil qui sonne le remet toujours.
+     */
+    private var coupe = false
+    private var volumeVoulu = 1f
+
+    private fun poserLeVolume(p: Player, v: Float) {
+        volumeVoulu = v
+        p.volume = if (coupe) 0f else v
+    }
+
+    /** Le bouton haut-parleur, sur la page principale et en mode télé. */
+    fun couperLeSon(oui: Boolean) {
+        if (coupe == oui) return
+        coupe = oui
+        session?.player?.volume = if (oui) 0f else volumeVoulu
+        Log.i(Fichiers.JOURNAL, if (oui) "son coupé" else "son remis")
     }
 
     override fun onCreate() {
@@ -129,7 +155,7 @@ class ServiceLecture : MediaSessionService() {
         // La minuterie d'extinction, programmée par l'écran : à l'échéance, la pause.
         Extinction.arret = { session?.player?.pause() }
         // La dernière minute, le son descend ; pas pendant un réveil, qui règle lui-même son volume.
-        Extinction.fondu = { v -> if (!reveilEnCours) session?.player?.volume = v }
+        Extinction.fondu = { v -> if (!reveilEnCours) session?.player?.let { poserLeVolume(it, v) } }
         // Un autre réseau pendant la lecture : le serveur sera recherché à la poussée suivante.
         Reseau.surveiller(this)
         // Le réseau qui revient : une lecture tombée sur la coupure repart.
@@ -315,7 +341,7 @@ class ServiceLecture : MediaSessionService() {
         val notification = androidx.core.app.NotificationCompat.Builder(this, CANAL_REVEIL)
             .setSmallIcon(R.drawable.ic_licorne)
             .setColor(getColor(R.color.licorne))
-            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(resources, R.drawable.logo))
+            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(resources, Fetes.logo()))
             .setContentTitle(alarme?.nom ?: getString(R.string.reveil_radio))
             .setContentText(alarme?.let { Reveil.sonTexte(it.son) })
             .setContentIntent(ouvrir)
@@ -355,7 +381,7 @@ class ServiceLecture : MediaSessionService() {
             val p = session?.player ?: return
             if (!reveilEnCours || monteeDepuis == 0L) return
             val f = ((SystemClock.elapsedRealtime() - monteeDepuis) / MONTEE_MS.toFloat()).coerceIn(0f, 1f)
-            p.volume = (0.02f + 0.98f * f * f * f).coerceAtMost(1f)
+            poserLeVolume(p, (0.02f + 0.98f * f * f * f).coerceAtMost(1f))
             if (f < 1f) main.postDelayed(this, 1_000) else Log.i(Fichiers.JOURNAL, "alarme : plein son")
         }
     }
@@ -368,7 +394,7 @@ class ServiceLecture : MediaSessionService() {
             monteeDepuis = SystemClock.elapsedRealtime()
             main.post(monterLeSon)
         } else {
-            p.volume = 1f
+            poserLeVolume(p, 1f)
         }
     }
 
@@ -440,7 +466,7 @@ class ServiceLecture : MediaSessionService() {
                 .build(),
         )
         p.repeatMode = Player.REPEAT_MODE_ONE
-        p.volume = 0f
+        poserLeVolume(p, 0f)
         renforcer()
         p.prepare()
         p.play()
@@ -493,6 +519,8 @@ class ServiceLecture : MediaSessionService() {
     private fun sonner(alarme: Reveil.Alarme, heureDite: Long): Boolean {
         val p = session?.player ?: return false
         Log.i(Fichiers.JOURNAL, "alarme « ${alarme.nom ?: "sans nom"} » : ${Reveil.sonTexte(alarme.son)}")
+        // Un son coupé la veille ne doit pas empêcher de se réveiller.
+        couperLeSon(false)
         // Une autre sonnerie en cours s'efface devant celle-ci ; ce qu'elle avait interrompu reste en pause.
         main.removeCallbacks(sonnerParDessus)
         parDessus = null
@@ -521,7 +549,7 @@ class ServiceLecture : MediaSessionService() {
             is Reveil.Son.DeStation -> {
                 idQuiSonne = son.station.uuid
                 p.repeatMode = Player.REPEAT_MODE_OFF
-                p.volume = 0f
+                poserLeVolume(p, 0f)
                 p.setMediaItem(son.station.versElement())
                 p.prepare()
                 p.play()
@@ -721,7 +749,7 @@ class ServiceLecture : MediaSessionService() {
         val fiche = item.mediaMetadata
         val nom = (fiche.station ?: fiche.title)?.toString() ?: nomAlarme
         return org.unicornradio.app.ModeTele.Affiche(
-            nom, fiche.title?.toString()?.takeIf { it != nom }, fiche.artworkUri?.takeIf { it != LOGO_PAR_DEFAUT },
+            nom, fiche.title?.toString()?.takeIf { it != nom }, fiche.artworkUri?.takeIf { !estLeLogoParDefaut(it) },
         )
     }
 
@@ -773,7 +801,7 @@ class ServiceLecture : MediaSessionService() {
             main.removeCallbacks(aLHeureDite)
             main.removeCallbacks(apresLeSecours)
             monteeDepuis = 0L
-            p.volume = 0f
+            poserLeVolume(p, 0f)
             cacherLEcran()
             main.postDelayed(aLHeureDite, minutes * 60_000L)
             // L'arrêt d'office, une heure après la nouvelle sonnerie.
@@ -818,7 +846,7 @@ class ServiceLecture : MediaSessionService() {
         val p = session?.player ?: return
         p.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
         p.repeatMode = Player.REPEAT_MODE_OFF
-        p.volume = 1f
+        poserLeVolume(p, 1f)
         if (p.currentMediaItem?.mediaId == ID_SONNERIE) { p.stop(); p.clearMediaItems() }
     }
 

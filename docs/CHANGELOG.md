@@ -3,6 +3,21 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-23 — 073 · Le logo des jours de fête
+
+Le logo de l'application change pour Noël (du 20 au 25 décembre), le
+nouvel an (31 décembre et 1er janvier) et Pâques (du lundi qui précède au
+lundi de Pâques) : dans la barre de l'accueil, sur le lecteur d'une station
+sans logo, dans les notifications. L'icône du téléphone ne change pas. Un
+appui sur le logo de la barre l'ouvre en grand ; le mode télé et l'écran du
+réveil le portent en bas à droite.
+
+## 2026-12-23 — 072 · Couper le son
+
+Un haut-parleur dans la barre de lecture et en mode télé : le son
+d'Unicorn-Radio coupé, la lecture continue en silence. Il reste coupé
+d'une station à l'autre ; un réveil qui sonne le remet toujours.
+
 ## 2026-12-15 — 071 · Les doublons de la recherche
 
 Une ligne par station dans le résultat d'une recherche, plus une par fiche

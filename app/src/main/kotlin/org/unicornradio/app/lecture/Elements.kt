@@ -15,7 +15,15 @@ const val CLEF_PAYS = "pays_code"
  * d'Unicorn-Radio, en couleurs. Sans image, le lecteur d'Android agrandissait
  * la petite icône d'une couleur, la licorne de la barre d'état.
  */
-val LOGO_PAR_DEFAUT: android.net.Uri = android.net.Uri.parse("android.resource://${org.unicornradio.app.BuildConfig.APPLICATION_ID}/drawable/logo")
+val LOGO_PAR_DEFAUT: android.net.Uri
+    get() = android.net.Uri.parse(PREFIXE_DU_LOGO + Fetes.nomDuLogo())
+
+/** Le logo d'Unicorn-Radio, celui de tous les jours ou d'une fête : `logo`, `logo_noel`… */
+private val PREFIXE_DU_LOGO = "android.resource://${org.unicornradio.app.BuildConfig.APPLICATION_ID}/drawable/"
+
+/** Vrai pour l'image posée faute de logo, quel que soit le jour où elle l'a été. */
+fun estLeLogoParDefaut(u: android.net.Uri?): Boolean =
+    u != null && u.toString().let { it.startsWith(PREFIXE_DU_LOGO + "logo") }
 
 /**
  * Une station devient un élément du lecteur. Le nom va dans `station` et

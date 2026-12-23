@@ -434,4 +434,7 @@
         <item quantity="one">%1$d station filed under %2$s</item>
         <item quantity="other">%1$d stations filed under %2$s</item>
     </plurals>
+    <!-- The speaker button -->
+    <string name="couper_le_son">Mute</string>
+    <string name="remettre_le_son">Unmute</string>
 </resources>

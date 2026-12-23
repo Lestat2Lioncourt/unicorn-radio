@@ -429,4 +429,7 @@
         <item quantity="one">%1$d radio rangée dans %2$s</item>
         <item quantity="other">%1$d radios rangées dans %2$s</item>
     </plurals>
+    <!-- Le bouton haut-parleur -->
+    <string name="couper_le_son">Couper le son</string>
+    <string name="remettre_le_son">Remettre le son</string>
 </resources>

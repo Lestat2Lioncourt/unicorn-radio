@@ -43,7 +43,7 @@ object DerniereEcoute {
                 .put("uuid", element.mediaId)
                 .put("nom", nom)
                 .put("url", url)
-                .put("logo", fiche.artworkUri?.takeIf { it != LOGO_PAR_DEFAUT }?.toString())
+                .put("logo", fiche.artworkUri?.takeIf { !estLeLogoParDefaut(it) }?.toString())
                 .put("hls", element.localConfiguration?.mimeType == androidx.media3.common.MimeTypes.APPLICATION_M3U8)
                 .put("pays", fiche.extras?.getString(CLEF_PAYS))
         }
