@@ -1,0 +1,21 @@
+[FR] Un bouton pour couper le son, des logos personnalisés
+
+Lecture :
+Un haut-parleur dans la barre de lecture et en mode télé coupe le son d'Unicorn-Radio ; la radio continue en silence.
+Il reste coupé d'une station à l'autre ; un réveil qui sonne le remet toujours.
+
+Logo :
+Pour certaines dates, le logo de l'application change.
+Un appui sur le logo l'ouvre en grand.
+Le mode télé et l'écran du réveil le montrent en bas à droite.
+
+[EN] A mute button, custom logos
+
+Playback:
+A speaker in the playback bar and in TV mode mutes Unicorn-Radio; the radio keeps playing silently.
+It stays muted from one station to the next; an alarm that rings always unmutes it.
+
+Logo:
+On certain dates, the app logo changes.
+A tap on the logo opens it large.
+TV mode and the alarm screen show it in the bottom right corner.
