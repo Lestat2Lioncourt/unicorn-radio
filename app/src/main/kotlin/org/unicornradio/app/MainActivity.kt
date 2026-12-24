@@ -322,6 +322,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         ouvrirLesFavoris = savedInstanceState == null
         setContentView(R.layout.activity_main)
+        // Les dates des logos de fête, calculées une fois, en arrière-plan : la page des logos s'ouvrira sans attendre.
+        lifecycleScope.launch(Dispatchers.Default) { org.unicornradio.app.lecture.Fetes.preparer() }
         window.decorView.post { montrerLePlantage(); ouvrirLesAlarmes(intent) }
         fichiers = Fichiers(this)
         serveur = Serveur(this)
@@ -3108,30 +3110,123 @@ class MainActivity : AppCompatActivity() {
             val v = barre.getChildAt(i)
             if (v is ImageView && v.drawable === d) {
                 v.setOnClickListener { montrerLeLogoEnGrand() }
+                v.setOnLongClickListener { montrerLesLogos(); true }
                 v.contentDescription = getString(R.string.app_name)
                 return
             }
         }
     }
 
-    /** Le logo du jour en grand, sur fond noir ; un appui n'importe où le referme. */
-    private fun montrerLeLogoEnGrand() {
+    /**
+     * Les jours de la prochaine fois qu'une fête tombe, celle en cours
+     * comprise : « 13 février 2027 », « 20 – 25 déc. 2026 ». Rien pour le
+     * logo de tous les jours.
+     */
+    private fun datesDe(f: org.unicornradio.app.lecture.Fetes.Fete): String? {
+        val (debut, fin) = org.unicornradio.app.lecture.Fetes.prochaine(f) ?: return null
+        return android.text.format.DateUtils.formatDateRange(
+            this, debut.timeInMillis, fin.timeInMillis,
+            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_YEAR,
+        )
+    }
+
+    /**
+     * Le logo en grand, celui du jour par défaut, sur fond noir, son nom
+     * dessous et ses dates en plus petit ; un appui n'importe où le referme.
+     */
+    private fun montrerLeLogoEnGrand(f: org.unicornradio.app.lecture.Fetes.Fete = org.unicornradio.app.lecture.Fetes.duJour()) {
+        fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
         val fenetre = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val m = resources.displayMetrics
-        val cote = (minOf(m.widthPixels, m.heightPixels) * 0.8f).toInt()
+        // La place des deux lignes dessous, en paysage aussi.
+        val cote = minOf(m.widthPixels * 0.8f, m.heightPixels * 0.6f).toInt()
+        val colonne = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+        }
+        colonne.addView(ImageView(this).apply {
+            setImageResource(f.grand)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = getString(f.nom)
+        }, LinearLayout.LayoutParams(cote, cote))
+        colonne.addView(TextView(this).apply {
+            text = getString(f.nom)
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 24f
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(16), dp(20), dp(16), 0)
+        })
+        datesDe(f)?.let { d ->
+            colonne.addView(TextView(this).apply {
+                text = d
+                setTextColor(android.graphics.Color.argb(190, 255, 255, 255))
+                textSize = 16f
+                gravity = android.view.Gravity.CENTER
+                setPadding(dp(16), dp(4), dp(16), 0)
+            })
+        }
         val fond = android.widget.FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
             setOnClickListener { fenetre.dismiss() }
+            addView(colonne, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
         }
-        val image = ImageView(this).apply {
-            setImageResource(org.unicornradio.app.lecture.Fetes.logoGrand())
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = getString(R.string.app_name)
-            setOnClickListener { fenetre.dismiss() }
-        }
-        fond.addView(image, android.widget.FrameLayout.LayoutParams(cote, cote, android.view.Gravity.CENTER))
+        colonne.setOnClickListener { fenetre.dismiss() }
         fenetre.setContentView(fond)
         fenetre.show()
+    }
+
+    /**
+     * Un appui long sur le logo de la barre : tous les logos, chacun avec le
+     * nom de sa fête, celui de tous les jours d'abord ; un appui en ouvre un
+     * en grand.
+     */
+    private fun montrerLesLogos() {
+        fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+        val liste = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        for (f in org.unicornradio.app.lecture.Fetes.tous()) {
+            val ligne = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                isClickable = true
+                isFocusable = true
+                val fond = android.util.TypedValue()
+                context.theme.resolveAttribute(android.R.attr.selectableItemBackground, fond, true)
+                setBackgroundResource(fond.resourceId)
+                setOnClickListener { montrerLeLogoEnGrand(f) }
+            }
+            ligne.addView(ImageView(this).apply {
+                // Chargée hors du fil de l'écran, réduite à la taille de la vignette.
+                load(f.grand)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = getString(f.nom)
+            }, LinearLayout.LayoutParams(dp(88), dp(88)))
+            // Le nom, et dessous en plus petit les jours de la prochaine fois.
+            val textes = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), 0, 0, 0)
+            }
+            textes.addView(TextView(this).apply {
+                text = getString(f.nom)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+            })
+            datesDe(f)?.let { d ->
+                textes.addView(TextView(this).apply {
+                    text = d
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                    setTextColor(com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+                })
+            }
+            ligne.addView(textes, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            liste.addView(ligne)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setView(android.widget.ScrollView(this).apply { addView(liste) })
+            .setPositiveButton(R.string.valider, null)
+            .show()
     }
 
     /** Le bouton haut-parleur : le son d'Unicorn-Radio coupé ou remis, la lecture continue. */

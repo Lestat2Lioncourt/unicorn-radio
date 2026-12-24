@@ -6,7 +6,8 @@ Noël, Pâques, le nouvel an.
 
 ## Les dates
 
-- **Noël** : du 20 au 25 décembre inclus.
+- **Noël** : du 20 au 25 décembre inclus ; du 22 au 25 depuis le
+  2026-12-24, l'hiver prenant le 21 (voir 074).
 - **Le nouvel an** : le 31 décembre et le 1er janvier.
 - **Pâques** : du lundi qui précède au lundi de Pâques inclus, Pâques
   calculé (`Feries.paques`) : en 2027, du 22 au 29 mars ; en 2028, du 10

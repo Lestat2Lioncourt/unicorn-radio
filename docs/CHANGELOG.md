@@ -3,6 +3,18 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-23 — 074 · La page des logos
+
+Un appui long sur le logo de la barre : tous les logos, chacun avec le nom
+de sa fête ; un appui en ouvre un en grand. Une seule table des fêtes, les
+fêtes chrétiennes d'abord quand deux tombent le même jour. Sept logos de
+plus : la Chandeleur, la journée mondiale de la radio, la Saint-Valentin,
+Mardi gras, la fête nationale des Philippines, l'anniversaire
+d'Unicorn-Radio, Halloween. Puis quatorze : poisson d'avril, les quatre saisons,
+fêtes des mères et des pères, fête de la musique, fêtes nationales de
+France et des États-Unis, nouvel an chinois, Hanoukka, Aïd el-Fitr, et une
+nouvelle Chandeleur.
+
 ## 2026-12-23 — 073 · Le logo des jours de fête
 
 Le logo de l'application change pour Noël (du 20 au 25 décembre), le

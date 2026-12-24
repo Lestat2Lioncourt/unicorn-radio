@@ -437,4 +437,28 @@
     <!-- The speaker button -->
     <string name="couper_le_son">Mute</string>
     <string name="remettre_le_son">Unmute</string>
+    <!-- The holiday logos -->
+    <string name="fete_noel">Christmas</string>
+    <string name="fete_paques">Easter</string>
+    <string name="fete_nouvel_an">New Year</string>
+    <string name="fete_radio">World Radio Day</string>
+    <string name="fete_saint_valentin">Valentine\'s Day</string>
+    <string name="fete_philippines">Philippine Independence Day</string>
+    <string name="fete_mardi_gras">Mardi Gras</string>
+    <string name="fete_chandeleur">Candlemas</string>
+    <string name="fete_anniversaire">Unicorn-Radio\'s birthday</string>
+    <string name="fete_halloween">Halloween</string>
+    <string name="fete_poisson">April Fools\' Day</string>
+    <string name="fete_printemps">Spring</string>
+    <string name="fete_meres">Mother\'s Day</string>
+    <string name="fete_peres">Father\'s Day</string>
+    <string name="fete_musique">Music Day</string>
+    <string name="fete_ete">Summer</string>
+    <string name="fete_usa">Independence Day (USA)</string>
+    <string name="fete_france">Bastille Day</string>
+    <string name="fete_automne">Autumn</string>
+    <string name="fete_hiver">Winter</string>
+    <string name="fete_nouvel_an_chinois">Chinese New Year</string>
+    <string name="fete_hanoukka">Hanukkah</string>
+    <string name="fete_aid">Eid al-Fitr</string>
 </resources>

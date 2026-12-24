@@ -432,4 +432,28 @@
     <!-- Le bouton haut-parleur -->
     <string name="couper_le_son">Couper le son</string>
     <string name="remettre_le_son">Remettre le son</string>
+    <!-- Les logos des jours de fête -->
+    <string name="fete_noel">Noël</string>
+    <string name="fete_paques">Pâques</string>
+    <string name="fete_nouvel_an">Nouvel an</string>
+    <string name="fete_radio">Journée mondiale de la radio</string>
+    <string name="fete_saint_valentin">Saint-Valentin</string>
+    <string name="fete_philippines">Fête nationale des Philippines</string>
+    <string name="fete_mardi_gras">Mardi gras</string>
+    <string name="fete_chandeleur">Chandeleur</string>
+    <string name="fete_anniversaire">Anniversaire d\'Unicorn-Radio</string>
+    <string name="fete_halloween">Halloween</string>
+    <string name="fete_poisson">Poisson d\'avril</string>
+    <string name="fete_printemps">Printemps</string>
+    <string name="fete_meres">Fête des mères</string>
+    <string name="fete_peres">Fête des pères</string>
+    <string name="fete_musique">Fête de la musique</string>
+    <string name="fete_ete">Été</string>
+    <string name="fete_usa">Fête nationale des États-Unis</string>
+    <string name="fete_france">Fête nationale</string>
+    <string name="fete_automne">Automne</string>
+    <string name="fete_hiver">Hiver</string>
+    <string name="fete_nouvel_an_chinois">Nouvel an chinois</string>
+    <string name="fete_hanoukka">Hanoukka</string>
+    <string name="fete_aid">Aïd el-Fitr</string>
 </resources>
