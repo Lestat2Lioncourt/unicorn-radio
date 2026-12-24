@@ -1,0 +1,13 @@
+[FR] Les logos de toute l'année
+
+Logo :
+24 logos en place pour des dates spécifiques.
+Un appui long sur le logo dans l'application montre tous les logos, chacun avec son nom et la date de sa fête, dans l'ordre où ils arrivent.
+Le logo ouvert en grand porte lui aussi son nom et sa date.
+
+[EN] Logos for the whole year
+
+Logo:
+24 logos for specific dates.
+A long press on the logo in the app shows all the logos, each with its name and the date of its holiday, in the order they come.
+The logo opened large also shows its name and date.
