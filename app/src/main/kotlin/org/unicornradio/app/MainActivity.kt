@@ -3131,23 +3131,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Le logo en grand, celui du jour par défaut, sur fond noir, son nom
-     * dessous et ses dates en plus petit ; un appui n'importe où le referme.
+     * Le logo en grand, celui du jour par défaut, sur fond noir : son nom
+     * dessous, ses dates en plus petit, puis son texte, qu'on lit en faisant
+     * défiler. Le doigt sert à défiler : un appui sur le logo, ou le retour,
+     * referme.
      */
     private fun montrerLeLogoEnGrand(f: org.unicornradio.app.lecture.Fetes.Fete = org.unicornradio.app.lecture.Fetes.duJour()) {
         fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
         val fenetre = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val m = resources.displayMetrics
-        // La place des deux lignes dessous, en paysage aussi.
-        val cote = minOf(m.widthPixels * 0.8f, m.heightPixels * 0.6f).toInt()
+        // Le logo laisse paraître le nom et le début du texte, en paysage aussi.
+        val cote = minOf(m.widthPixels * 0.8f, m.heightPixels * 0.55f).toInt()
         val colonne = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(32), 0, dp(48))
         }
         colonne.addView(ImageView(this).apply {
             setImageResource(f.grand)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = getString(f.nom)
+            setOnClickListener { fenetre.dismiss() }
         }, LinearLayout.LayoutParams(cote, cote))
         colonne.addView(TextView(this).apply {
             text = getString(f.nom)
@@ -3165,13 +3169,22 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(16), dp(4), dp(16), 0)
             })
         }
-        val fond = android.widget.FrameLayout(this).apply {
+        // Le texte : une colonne de lecture, pas plus large qu'un livre, même sur une tablette.
+        colonne.addView(TextView(this).apply {
+            text = getString(f.texte)
+            setTextColor(android.graphics.Color.argb(225, 255, 255, 255))
+            textSize = 17f
+            setLineSpacing(0f, 1.3f)
+            setPadding(dp(24), dp(28), dp(24), 0)
+        }, LinearLayout.LayoutParams(minOf(m.widthPixels, dp(640)), ViewGroup.LayoutParams.WRAP_CONTENT))
+        val defilement = android.widget.ScrollView(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
-            setOnClickListener { fenetre.dismiss() }
-            addView(colonne, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
+            isFillViewport = true
+            addView(android.widget.FrameLayout(this@MainActivity).apply {
+                addView(colonne, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_HORIZONTAL))
+            })
         }
-        colonne.setOnClickListener { fenetre.dismiss() }
-        fenetre.setContentView(fond)
+        fenetre.setContentView(defilement)
         fenetre.show()
     }
 

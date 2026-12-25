@@ -3,6 +3,14 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-24 — 075 · Le texte de chaque fête
+
+Sous chaque logo ouvert en grand, un texte à lire en faisant défiler :
+d'où vient la fête, ce qu'on y célèbre, comment on la fête. Vingt-six
+textes, en français et en anglais, celui de tous les jours présentant
+l'application. Deux logos de plus : l'Épiphanie, le 6 janvier, et la
+journée internationale de la paix, le 21 septembre.
+
 ## 2026-12-23 — 074 · La page des logos
 
 Un appui long sur le logo de la barre : tous les logos, chacun avec le nom

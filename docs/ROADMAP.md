@@ -205,9 +205,6 @@ OpenGL ES 3 est présent.
   Auto ne montre l'application que si l'utilisateur active « Sources
   inconnues » dans ses réglages développeur. À essayer en voiture : pas
   d'émulateur d'Android Auto sur ce poste.
-- **Choisir sur une carte**, mis en attente le même jour : des stations
-  placées sur une carte, comme le font d'autres applications ; Radio
-  Browser n'a des coordonnées que pour une partie d'entre elles.
 - **« Mes podcasts » plus rapide**, noté le 2026-11-16 : pour le titre du
   dernier épisode de chaque podcast suivi, l'écran télécharge et analyse
   tout le flux. Depuis la lecture au fil du flux (048), on pourrait
@@ -265,6 +262,11 @@ OpenGL ES 3 est présent.
   éteint. Il faudrait le lecteur natif derrière de toute façon.
 - **Le Play Store** : l'installation par APK suffit à qui veut l'application,
   et évite un compte, des frais et une revue.
+- **Choisir sur une carte**, mis en attente le 2026-11-18, écarté le
+  2026-12-24 : des stations placées sur une carte ; Radio Browser n'a des
+  coordonnées que pour une partie d'entre elles.
+- **Des logos de fête animés**, évoqués le 2026-12-23 (un WebP animé dans
+  le logo ouvert en grand), écartés le 2026-12-24.
 - **« Ok Google, mets … sur Unicorn-Radio »**, écarté le 2026-11-18 :
   Gemini, l'assistant d'aujourd'hui, ne pilote pas une application tierce,
   l'utilisateur l'a constaté. À la place, le micro du champ de recherche

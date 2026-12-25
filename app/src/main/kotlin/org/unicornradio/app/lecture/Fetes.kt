@@ -12,8 +12,9 @@ import java.util.Calendar
  * **Une seule table**, `FETES`, que lisent le logo du jour et la page des
  * logos (un appui long sur celui de la barre). Une fête de plus : son image
  * en `drawable-*dpi/logo_….png`, aux tailles de `logo.png`, la grande en
- * `drawable-nodpi/logo_…_grand.webp`, son nom en `values` et `values-fr`, et
- * une ligne dans `FETES`.
+ * `drawable-nodpi/logo_…_grand.webp`, son nom en `values` et `values-fr`, son
+ * texte dans `docs/fetes/textes-fr.md` et `textes-en.md` (passé en
+ * ressources par `docs/fetes/vers-strings.py`), et une ligne dans `FETES`.
  *
  * **Les fêtes chrétiennes d'abord**, décidé le 2026-12-23 : quand deux fêtes
  * tombent le même jour, la première de la table l'emporte. « L'application
@@ -23,114 +24,123 @@ object Fetes {
 
     /**
      * Une fête : son nom, ses deux images, le nom de la petite pour une
-     * adresse `android.resource://`, ses vrais jours quand le logo paraît
+     * adresse `android.resource://`, son texte (d'où elle vient, comment on
+     * la fête, lu sous le logo en grand), ses vrais jours quand le logo paraît
      * plus longtemps (Noël le 25, affiché du 22 au 25), et les jours où le
      * logo paraît. La page des logos dit les vrais jours : la date est
      * instructive, pas la plage d'affichage.
      */
     class Fete(
-        val nom: Int, val logo: Int, val grand: Int, val ressource: String,
+        val nom: Int, val logo: Int, val grand: Int, val ressource: String, val texte: Int,
         val vraie: ((Calendar) -> Boolean)? = null,
         val tombe: (Calendar) -> Boolean,
     )
 
     /** Le logo de tous les jours, quand aucune fête ne tombe. */
-    val ORDINAIRE = Fete(R.string.app_name, R.drawable.logo, R.drawable.logo_grand, "logo") { true }
+    val ORDINAIRE = Fete(R.string.app_name, R.drawable.logo, R.drawable.logo_grand, "logo", R.string.texte_app) { true }
 
     /** Par priorité : la première qui tombe un jour l'emporte. */
     val FETES = listOf(
         // Noël : le 25 décembre ; le logo du 22 au 25 inclus.
-        Fete(R.string.fete_noel, R.drawable.logo_noel, R.drawable.logo_noel_grand, "logo_noel", vraie = { c -> mois(c) == 12 && jour(c) == 25 }) { c ->
+        Fete(R.string.fete_noel, R.drawable.logo_noel, R.drawable.logo_noel_grand, "logo_noel", R.string.texte_noel, vraie = { c -> mois(c) == 12 && jour(c) == 25 }) { c ->
             mois(c) == 12 && jour(c) in 22..25
         },
         // Pâques : le dimanche ; le logo du lundi qui précède au lundi de Pâques inclus.
-        Fete(R.string.fete_paques, R.drawable.logo_paques, R.drawable.logo_paques_grand, "logo_paques", vraie = { c -> ecartAPaques(c) == 0 }) { c ->
+        Fete(R.string.fete_paques, R.drawable.logo_paques, R.drawable.logo_paques_grand, "logo_paques", R.string.texte_paques, vraie = { c -> ecartAPaques(c) == 0 }) { c ->
             ecartAPaques(c) in -6..1
         },
         // Mardi gras : 47 jours avant Pâques.
-        Fete(R.string.fete_mardi_gras, R.drawable.logo_mardi_gras, R.drawable.logo_mardi_gras_grand, "logo_mardi_gras") { c ->
+        Fete(R.string.fete_mardi_gras, R.drawable.logo_mardi_gras, R.drawable.logo_mardi_gras_grand, "logo_mardi_gras", R.string.texte_mardi_gras) { c ->
             ecartAPaques(c) == -47
         },
         // La Chandeleur : le 2 février.
-        Fete(R.string.fete_chandeleur, R.drawable.logo_chandeleur, R.drawable.logo_chandeleur_grand, "logo_chandeleur") { c ->
+        Fete(R.string.fete_chandeleur, R.drawable.logo_chandeleur, R.drawable.logo_chandeleur_grand, "logo_chandeleur", R.string.texte_chandeleur) { c ->
             mois(c) == 2 && jour(c) == 2
         },
         // Le nouvel an : le 1er janvier ; le logo le 31 décembre et le 1er janvier.
-        Fete(R.string.fete_nouvel_an, R.drawable.logo_nouvel_an, R.drawable.logo_nouvel_an_grand, "logo_nouvel_an", vraie = { c -> mois(c) == 1 && jour(c) == 1 }) { c ->
+        Fete(R.string.fete_nouvel_an, R.drawable.logo_nouvel_an, R.drawable.logo_nouvel_an_grand, "logo_nouvel_an", R.string.texte_nouvel_an, vraie = { c -> mois(c) == 1 && jour(c) == 1 }) { c ->
             (mois(c) == 12 && jour(c) == 31) || (mois(c) == 1 && jour(c) == 1)
         },
+        // L'Épiphanie : le 6 janvier (en France, l'Église la fête le dimanche entre le 2 et le 8).
+        Fete(R.string.fete_epiphanie, R.drawable.logo_epiphanie, R.drawable.logo_epiphanie_grand, "logo_epiphanie", R.string.texte_epiphanie) { c ->
+            mois(c) == 1 && jour(c) == 6
+        },
         // La journée mondiale de la radio (Unesco) : le 13 février.
-        Fete(R.string.fete_radio, R.drawable.logo_radio, R.drawable.logo_radio_grand, "logo_radio") { c ->
+        Fete(R.string.fete_radio, R.drawable.logo_radio, R.drawable.logo_radio_grand, "logo_radio", R.string.texte_radio) { c ->
             mois(c) == 2 && jour(c) == 13
         },
         // La Saint-Valentin : le 14 février.
-        Fete(R.string.fete_saint_valentin, R.drawable.logo_saint_valentin, R.drawable.logo_saint_valentin_grand, "logo_saint_valentin") { c ->
+        Fete(R.string.fete_saint_valentin, R.drawable.logo_saint_valentin, R.drawable.logo_saint_valentin_grand, "logo_saint_valentin", R.string.texte_saint_valentin) { c ->
             mois(c) == 2 && jour(c) == 14
         },
         // Le nouvel an chinois : le premier jour du premier mois du calendrier chinois ; le logo de la veille
         // au troisième jour. Sous Mardi gras, la Chandeleur et la Saint-Valentin, qu'il croise certaines années.
-        Fete(R.string.fete_nouvel_an_chinois, R.drawable.logo_nouvel_an_chinois, R.drawable.logo_nouvel_an_chinois_grand, "logo_nouvel_an_chinois",
+        Fete(R.string.fete_nouvel_an_chinois, R.drawable.logo_nouvel_an_chinois, R.drawable.logo_nouvel_an_chinois_grand, "logo_nouvel_an_chinois", R.string.texte_nouvel_an_chinois,
             vraie = { c -> estLeNouvelAnChinois(c) }) { c ->
             (-1..2).any { n -> estLeNouvelAnChinois(decale(c, -n)) }
         },
         // L'anniversaire d'Unicorn-Radio : le 29 octobre, la première version (0.9.3) en 2026.
-        Fete(R.string.fete_anniversaire, R.drawable.logo_anniversaire, R.drawable.logo_anniversaire_grand, "logo_anniversaire") { c ->
+        Fete(R.string.fete_anniversaire, R.drawable.logo_anniversaire, R.drawable.logo_anniversaire_grand, "logo_anniversaire", R.string.texte_anniversaire) { c ->
             mois(c) == 10 && jour(c) == 29
         },
         // Halloween : le 31 octobre.
-        Fete(R.string.fete_halloween, R.drawable.logo_halloween, R.drawable.logo_halloween_grand, "logo_halloween") { c ->
+        Fete(R.string.fete_halloween, R.drawable.logo_halloween, R.drawable.logo_halloween_grand, "logo_halloween", R.string.texte_halloween) { c ->
             mois(c) == 10 && jour(c) == 31
         },
         // La fête nationale des Philippines : le 12 juin.
-        Fete(R.string.fete_philippines, R.drawable.logo_philippines, R.drawable.logo_philippines_grand, "logo_philippines") { c ->
+        Fete(R.string.fete_philippines, R.drawable.logo_philippines, R.drawable.logo_philippines_grand, "logo_philippines", R.string.texte_philippines) { c ->
             mois(c) == 6 && jour(c) == 12
         },
         // Le poisson d'avril : le 1er avril.
-        Fete(R.string.fete_poisson, R.drawable.logo_poisson, R.drawable.logo_poisson_grand, "logo_poisson") { c ->
+        Fete(R.string.fete_poisson, R.drawable.logo_poisson, R.drawable.logo_poisson_grand, "logo_poisson", R.string.texte_poisson) { c ->
             mois(c) == 4 && jour(c) == 1
         },
         // Le printemps : le 22 mars.
-        Fete(R.string.fete_printemps, R.drawable.logo_printemps, R.drawable.logo_printemps_grand, "logo_printemps") { c ->
+        Fete(R.string.fete_printemps, R.drawable.logo_printemps, R.drawable.logo_printemps_grand, "logo_printemps", R.string.texte_printemps) { c ->
             mois(c) == 3 && jour(c) == 22
         },
         // La fête des mères, en France : le dernier dimanche de mai, le premier de juin si c'est la Pentecôte.
-        Fete(R.string.fete_meres, R.drawable.logo_meres, R.drawable.logo_meres_grand, "logo_meres") { c ->
+        Fete(R.string.fete_meres, R.drawable.logo_meres, R.drawable.logo_meres_grand, "logo_meres", R.string.texte_meres) { c ->
             estLaFeteDesMeres(c)
         },
         // La fête des pères : le troisième dimanche de juin.
-        Fete(R.string.fete_peres, R.drawable.logo_peres, R.drawable.logo_peres_grand, "logo_peres") { c ->
+        Fete(R.string.fete_peres, R.drawable.logo_peres, R.drawable.logo_peres_grand, "logo_peres", R.string.texte_peres) { c ->
             mois(c) == 6 && c.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY && jour(c) in 15..21
         },
         // La fête de la musique : le 21 juin.
-        Fete(R.string.fete_musique, R.drawable.logo_musique, R.drawable.logo_musique_grand, "logo_musique") { c ->
+        Fete(R.string.fete_musique, R.drawable.logo_musique, R.drawable.logo_musique_grand, "logo_musique", R.string.texte_musique) { c ->
             mois(c) == 6 && jour(c) == 21
         },
         // L'été : le 22 juin.
-        Fete(R.string.fete_ete, R.drawable.logo_ete, R.drawable.logo_ete_grand, "logo_ete") { c ->
+        Fete(R.string.fete_ete, R.drawable.logo_ete, R.drawable.logo_ete_grand, "logo_ete", R.string.texte_ete) { c ->
             mois(c) == 6 && jour(c) == 22
         },
         // La fête nationale des États-Unis : le 4 juillet.
-        Fete(R.string.fete_usa, R.drawable.logo_usa, R.drawable.logo_usa_grand, "logo_usa") { c ->
+        Fete(R.string.fete_usa, R.drawable.logo_usa, R.drawable.logo_usa_grand, "logo_usa", R.string.texte_usa) { c ->
             mois(c) == 7 && jour(c) == 4
         },
         // La fête nationale : le 14 juillet.
-        Fete(R.string.fete_france, R.drawable.logo_france, R.drawable.logo_france_grand, "logo_france") { c ->
+        Fete(R.string.fete_france, R.drawable.logo_france, R.drawable.logo_france_grand, "logo_france", R.string.texte_france) { c ->
             mois(c) == 7 && jour(c) == 14
         },
+        // La journée internationale de la paix (ONU) : le 21 septembre.
+        Fete(R.string.fete_paix, R.drawable.logo_paix, R.drawable.logo_paix_grand, "logo_paix", R.string.texte_paix) { c ->
+            mois(c) == 9 && jour(c) == 21
+        },
         // L'automne : le 22 septembre.
-        Fete(R.string.fete_automne, R.drawable.logo_automne, R.drawable.logo_automne_grand, "logo_automne") { c ->
+        Fete(R.string.fete_automne, R.drawable.logo_automne, R.drawable.logo_automne_grand, "logo_automne", R.string.texte_automne) { c ->
             mois(c) == 9 && jour(c) == 22
         },
         // L'hiver : le 21 décembre, la veille de Noël.
-        Fete(R.string.fete_hiver, R.drawable.logo_hiver, R.drawable.logo_hiver_grand, "logo_hiver") { c ->
+        Fete(R.string.fete_hiver, R.drawable.logo_hiver, R.drawable.logo_hiver_grand, "logo_hiver", R.string.texte_hiver) { c ->
             mois(c) == 12 && jour(c) == 21
         },
         // Hanoukka : huit jours à partir du 25 kislev du calendrier hébraïque.
-        Fete(R.string.fete_hanoukka, R.drawable.logo_hanoukka, R.drawable.logo_hanoukka_grand, "logo_hanoukka") { c ->
+        Fete(R.string.fete_hanoukka, R.drawable.logo_hanoukka, R.drawable.logo_hanoukka_grand, "logo_hanoukka", R.string.texte_hanoukka) { c ->
             joursDeHanoukka(c) in 0..7
         },
         // L'Aïd el-Fitr : le 1er chawwal du calendrier musulman (Umm al-Qura ; un jour d'écart possible selon les pays).
-        Fete(R.string.fete_aid, R.drawable.logo_aid, R.drawable.logo_aid_grand, "logo_aid") { c ->
+        Fete(R.string.fete_aid, R.drawable.logo_aid, R.drawable.logo_aid_grand, "logo_aid", R.string.texte_aid) { c ->
             estLAidElFitr(c)
         },
     )
