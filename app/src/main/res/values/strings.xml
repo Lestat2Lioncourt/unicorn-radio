@@ -435,6 +435,11 @@
         <item quantity="other">%1$d stations filed under %2$s</item>
     </plurals>
     <!-- The speaker button -->
+    <string name="auto_dossiers">Folders</string>
+    <string name="diffuser">Cast to a speaker</string>
+    <string name="sur_l_enceinte">On %1$s · %2$s</string>
+    <string name="cast_echec">The speaker could not play “%1$s”.</string>
+    <string name="une_enceinte">a speaker</string>
     <string name="couper_le_son">Mute</string>
     <string name="remettre_le_son">Unmute</string>
     <!-- The holiday logos -->

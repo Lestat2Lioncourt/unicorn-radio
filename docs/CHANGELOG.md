@@ -3,6 +3,24 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-26 — 077 · Android Auto
+
+Unicorn-Radio sur l'écran de la voiture : mes favoris, mes dossiers, mes
+podcasts, la recherche au clavier ou à la voix ; une station joue avec sa
+liste derrière elle. Android Auto cache les applications venues d'ailleurs
+que le Play Store : `docs/android-auto.md` explique, une fois, comment
+l'autoriser.
+
+## 2026-12-26 — 076 · Le Cast
+
+Un bouton Cast dans la barre : la radio part sur une enceinte ou une TV
+Cast, qui va chercher le flux elle-même, `http` compris ; le téléphone
+devient une télécommande, et on peut couper son wifi. Retour sur le
+téléphone en pause ; égaliseur et spectre grisés pendant le cast ; le réveil
+sonne toujours sur le téléphone. Une station dont l'adresse fait des
+détours part avec l'adresse finale ; une station que l'enceinte ne peut
+pas lire donne un message au lieu de relancer la précédente.
+
 ## 2026-12-24 — 075 · Le texte de chaque fête
 
 Sous chaque logo ouvert en grand, un texte à lire en faisant défiler :

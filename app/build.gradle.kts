@@ -20,8 +20,8 @@ android {
         applicationId = "org.unicornradio.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 138
-        versionName = "1.15.2"
+        versionCode = 144
+        versionName = "1.15.2.6"
     }
 
     signingConfigs {
@@ -69,6 +69,18 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.session)
+    // Le Cast. Il amene Jetpack Compose (son bouton en Compose), que l'application n'emploie pas : ecarte.
+    implementation(libs.androidx.media3.cast) {
+        exclude(group = "androidx.compose.material3")
+        exclude(group = "androidx.compose.ui")
+        exclude(group = "androidx.compose.foundation")
+        exclude(group = "androidx.compose.runtime")
+        exclude(group = "androidx.compose.animation")
+        exclude(group = "androidx.compose.material")
+        exclude(group = "androidx.lifecycle", module = "lifecycle-runtime-compose")
+        exclude(group = "androidx.lifecycle", module = "lifecycle-viewmodel-compose")
+        exclude(group = "androidx.activity", module = "activity-compose")
+    }
     implementation(libs.coil)
     implementation(libs.zxing)
 }

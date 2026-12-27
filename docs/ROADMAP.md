@@ -115,10 +115,8 @@ Décidés le 2026-11-13, dans l'ordre :
 
 Restent, sans ordre : un écran de diagnostic avec le journal (la trace
 des plantages en est un premier morceau). **Android Auto**, mis de côté
-le 2026-11-12 : Android Auto cache les applications qui ne viennent pas
-du Play Store, et chaque utilisateur devrait passer ses réglages en mode
-développeur et cocher « Sources inconnues », rédhibitoire pour le public
-visé ; rien à essayer sans voiture non plus.
+le 2026-11-12, est fait depuis le 2026-12-26 (077) : la case « Sources
+inconnues » reste à cocher, une fois, expliquée dans `docs/android-auto.md`.
 
 **Le téléchargement automatique des nouveaux épisodes**, mis de côté le
 2026-11-14 : « j'ai peur de télécharger des centaines d'épisodes pour

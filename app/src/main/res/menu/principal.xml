@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <!-- Le bouton Cast : visible seulement quand une enceinte ou une TV Cast est sur le réseau. -->
+    <item
+        android:id="@+id/diffuser"
+        android:title="@string/diffuser"
+        app:actionProviderClass="androidx.mediarouter.app.MediaRouteActionProvider"
+        app:showAsAction="always" />
     <item
         android:id="@+id/chercher"
         android:icon="@drawable/ic_loupe"

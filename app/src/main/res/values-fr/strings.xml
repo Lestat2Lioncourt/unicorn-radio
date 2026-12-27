@@ -430,6 +430,11 @@
         <item quantity="other">%1$d radios rangées dans %2$s</item>
     </plurals>
     <!-- Le bouton haut-parleur -->
+    <string name="auto_dossiers">Dossiers</string>
+    <string name="diffuser">Diffuser sur une enceinte</string>
+    <string name="sur_l_enceinte">Sur %1$s · %2$s</string>
+    <string name="cast_echec">L\'enceinte n\'a pas pu lire « %1$s ».</string>
+    <string name="une_enceinte">une enceinte</string>
     <string name="couper_le_son">Couper le son</string>
     <string name="remettre_le_son">Remettre le son</string>
     <!-- Les logos des jours de fête -->

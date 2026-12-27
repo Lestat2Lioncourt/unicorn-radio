@@ -22,7 +22,12 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.LibraryResult
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.MoreExecutors
+import java.util.concurrent.Executors
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.core.app.ServiceCompat
 import com.google.common.util.concurrent.Futures
@@ -45,16 +50,29 @@ import org.unicornradio.app.serveur.Reseau
 import org.unicornradio.app.serveur.Serveur
 
 /**
- * Le lecteur, en arrière-plan : un ExoPlayer dans une session Media3. La
+ * Le lecteur, en arrière-plan : un ExoPlayer dans une session Media3, une
+ * session de bibliothèque que l'écran d'une voiture parcourt (Android Auto,
+ * correctif 077, `Voiture`). La
  * session donne la notification avec lecture, pause et suivant, l'écran de
  * verrouillage, les boutons du casque et la pause quand on débranche les
  * écouteurs. Le service est en avant-plan pendant la lecture, avec un verrou
  * pour continuer écran éteint.
  */
 @UnstableApi
-class ServiceLecture : MediaSessionService() {
+class ServiceLecture : MediaLibraryService() {
 
-    private var session: MediaSession? = null
+    private var session: MediaLibrarySession? = null
+
+    /** L'écran de la voiture, et un fil à part pour lui : il lit des fichiers, des flux, l'annuaire. */
+    private val voiture by lazy { Voiture(this) }
+    private val filVoiture = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
+
+    /** Le lecteur du téléphone, sous le lecteur Cast qui l'enveloppe quand le Cast est possible. */
+    private var exo: ExoPlayer? = null
+
+    /** Vrai quand une enceinte ou une TV Cast joue : le son ne passe plus par le téléphone. */
+    private val distant: Boolean
+        get() = session?.player?.deviceInfo?.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE
 
     companion object {
         /** L'écran du réveil : « Arrêter ». */
@@ -77,6 +95,10 @@ class ServiceLecture : MediaSessionService() {
         /** Le son coupé par le bouton haut-parleur : la lecture continue, en silence. */
         val sonCoupe: Boolean
             get() = enCours?.coupe == true
+
+        /** Une enceinte ou une TV Cast joue : l'égaliseur et le spectre n'y peuvent rien. */
+        val surUneEnceinte: Boolean
+            get() = enCours?.distant == true
     }
 
     /**
@@ -90,6 +112,8 @@ class ServiceLecture : MediaSessionService() {
 
     private fun poserLeVolume(p: Player, v: Float) {
         volumeVoulu = v
+        // Sur une enceinte, le volume du lecteur serait celui de l'enceinte : on n'y touche pas.
+        if (distant) return
         p.volume = if (coupe) 0f else v
     }
 
@@ -97,7 +121,9 @@ class ServiceLecture : MediaSessionService() {
     fun couperLeSon(oui: Boolean) {
         if (coupe == oui) return
         coupe = oui
-        session?.player?.volume = if (oui) 0f else volumeVoulu
+        val p = session?.player
+        // Sur une enceinte, sa sourdine à elle ; son volume reste celui qu'on lui a donné.
+        if (distant) p?.setDeviceMuted(oui, 0) else p?.volume = if (oui) 0f else volumeVoulu
         Log.i(Fichiers.JOURNAL, if (oui) "son coupé" else "son remis")
     }
 
@@ -133,14 +159,28 @@ class ServiceLecture : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
-        lecteur.addListener(Journal)
-        lecteur.addListener(suivi)
-        lecteur.addListener(titres)
-        lecteur.addListener(reprise)
-        lecteur.addListener(widget)
-        lecteur.addListener(finDuReveil)
-        lecteur.addListener(enBoucle)
-        lecteur.addListener(egaliseurSuit)
+        exo = lecteur
+        // Le Cast : un lecteur qui enveloppe celui du téléphone et passe sur l'enceinte choisie, la file et
+        // la position avec lui. Sans les services Google Play, pas de Cast : le lecteur du téléphone seul.
+        val joueur: Player = try {
+            androidx.media3.cast.CastPlayer.Builder(this)
+                .setLocalPlayer(lecteur)
+                .setTransferCallback(Passage)
+                .setRemotePlayer(androidx.media3.cast.RemoteCastPlayer.Builder(this).setMediaItemConverter(VersLeCast).build())
+                .build()
+        } catch (e: Throwable) {
+            Log.w(Fichiers.JOURNAL, "cast : indisponible, lecture sur le téléphone seulement : ${e.message}")
+            lecteur
+        }
+        joueur.addListener(Journal)
+        joueur.addListener(suivi)
+        joueur.addListener(titres)
+        joueur.addListener(reprise)
+        joueur.addListener(widget)
+        joueur.addListener(finDuReveil)
+        joueur.addListener(enBoucle)
+        joueur.addListener(egaliseurSuit)
+        joueur.addListener(passage)
 
         val ouvrir = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -148,9 +188,8 @@ class ServiceLecture : MediaSessionService() {
         )
         // La notification du lecteur porte la licorne dans la barre d'état, pas l'icône neutre de Media3.
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_licorne) })
-        session = MediaSession.Builder(this, lecteur)
+        session = MediaLibrarySession.Builder(this, joueur, reprendreLaDerniere)
             .setSessionActivity(ouvrir)
-            .setCallback(reprendreLaDerniere)
             .build()
         // La minuterie d'extinction, programmée par l'écran : à l'échéance, la pause.
         Extinction.arret = { session?.player?.pause() }
@@ -162,7 +201,7 @@ class ServiceLecture : MediaSessionService() {
         Reseau.surRetour = { main.post { reprendreApresLaCoupure() } }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onDestroy() {
         enCours = null
@@ -178,11 +217,16 @@ class ServiceLecture : MediaSessionService() {
         Reseau.surRetour = null
         Reseau.laisser()
         relacherLeRenfort()
+        ecouterLaBox(false)
         session?.run {
             player.release()
             release()
         }
+        // Le lecteur Cast ne libère pas forcément celui du téléphone qu'il enveloppe.
+        exo?.release()
+        exo = null
         session = null
+        filVoiture.shutdownNow()
         super.onDestroy()
     }
 
@@ -485,8 +529,8 @@ class ServiceLecture : MediaSessionService() {
      */
     private fun renforcer() {
         if (renfort != null) return
-        val exo = session?.player as? ExoPlayer ?: return
-        renfort = renfortSur(exo.audioSessionId)
+        val local = exo ?: return
+        renfort = renfortSur(local.audioSessionId)
     }
 
     private fun renfortSur(sessionAudio: Int): LoudnessEnhancer? = try {
@@ -527,8 +571,9 @@ class ServiceLecture : MediaSessionService() {
         arreterLaCloche(reprendre = false)
         // Quelque chose s'écoute déjà, hors réveil : on n'y touche pas avant l'heure, puis la sonnerie par-dessus.
         // Ce qui joue vraiment : un podcast fini dans la nuit, ou un flux resté à charger, n'est pas une écoute.
-        if (!reveilEnCours && p.currentMediaItem != null && p.isPlaying) {
-            Log.i(Fichiers.JOURNAL, "alarme : une écoute en cours, la sonnerie du téléphone à l'heure dite, par-dessus")
+        // Une enceinte Cast branchée, même muette : le réveil sonne sur le téléphone, jamais chez elle.
+        if (distant || (!reveilEnCours && p.currentMediaItem != null && p.isPlaying)) {
+            Log.i(Fichiers.JOURNAL, if (distant) "alarme : une enceinte Cast branchée, la sonnerie du téléphone à l'heure dite" else "alarme : une écoute en cours, la sonnerie du téléphone à l'heure dite, par-dessus")
             parDessus = alarme
             main.postDelayed(sonnerParDessus, (heureDite - System.currentTimeMillis()).coerceIn(0L, 2 * Reveil.AVANCE_MS))
             return true
@@ -914,13 +959,152 @@ class ServiceLecture : MediaSessionService() {
         }
     }
 
+    // ---- Le passage sur une enceinte Cast, et le retour ----
+
+    /**
+     * Le lecteur passe sur une enceinte ou en revient : noté au journal. En
+     * revenant, le téléphone reprend le volume voulu et la sourdine du bouton.
+     */
+    private val passage = object : Player.Listener {
+        override fun onDeviceInfoChanged(deviceInfo: androidx.media3.common.DeviceInfo) {
+            val surEnceinte = deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE
+            Log.i(Fichiers.JOURNAL, if (surEnceinte) "cast : la lecture passe sur l'enceinte" else "cast : la lecture revient sur le téléphone")
+            if (!surEnceinte) exo?.volume = if (coupe) 0f else volumeVoulu
+            ecouterLaBox(surEnceinte)
+            if (surEnceinte) session?.player?.let { noterLaDemande(it.currentMediaItem, fileDe(it)) }
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Suivant, précédent, la fin d'un épisode : c'est cet élément que l'enceinte va chercher.
+            // Pas au changement de file : celle d'avant revient quand un chargement échoue.
+            if (!distant || mediaItem == null) return
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                session?.player?.let { noterLaDemande(mediaItem, fileDe(it)) }
+            }
+        }
+    }
+
+    // ---- L'enceinte qui ne lit pas ----
+
+    /**
+     * Ce que l'enceinte doit jouer, et sa file : le lecteur Cast ne signale
+     * aucune erreur, et après un chargement manqué il revient à la station
+     * d'avant (essai du 2026-12-27 : la station d'avant repartait au clic
+     * suivant). L'échec s'écoute donc sur l'enceinte elle-même.
+     */
+    private var demandee: MediaItem? = null
+    private var fileDemandee: List<MediaItem> = emptyList()
+    private var echecLe = 0L
+    private var relancee: String? = null
+    private var clientBox: com.google.android.gms.cast.framework.media.RemoteMediaClient? = null
+
+    private fun fileDe(p: Player) = (0 until p.mediaItemCount).map { p.getMediaItemAt(it) }
+
+    private fun noterLaDemande(item: MediaItem?, file: List<MediaItem>) {
+        demandee = item
+        fileDemandee = file
+        relancee = null
+    }
+
+    /**
+     * Sur le fil à part, avant l'envoi : les redirections de la station
+     * choisie et de ses voisines suivies, pour que le convertisseur donne à
+     * l'enceinte l'adresse finale (`Adresses`).
+     */
+    private fun preparerPourLaBox(elements: List<MediaItem>, debut: Int) {
+        for (i in listOf(debut, debut + 1, debut - 1)) {
+            elements.getOrNull(i)?.localConfiguration?.uri?.toString()?.let { Adresses.suivre(it) }
+        }
+        main.post { noterLaDemande(elements.getOrNull(debut), elements) }
+    }
+
+    private val ecouteBox = object : com.google.android.gms.cast.framework.media.RemoteMediaClient.Callback() {
+        override fun onMediaError(erreur: com.google.android.gms.cast.MediaError) {
+            Log.w(Fichiers.JOURNAL, "cast : l'enceinte n'a pas pu lire : ${erreur.type} ${erreur.detailedErrorCode ?: ""} ${erreur.reason ?: ""}")
+            echecSurLaBox()
+        }
+
+        override fun onStatusUpdated() {
+            val etat = clientBox?.mediaStatus ?: return
+            if (etat.playerState == com.google.android.gms.cast.MediaStatus.PLAYER_STATE_IDLE &&
+                etat.idleReason == com.google.android.gms.cast.MediaStatus.IDLE_REASON_ERROR
+            ) echecSurLaBox()
+        }
+    }
+
+    private fun ecouterLaBox(oui: Boolean) {
+        clientBox?.unregisterCallback(ecouteBox)
+        clientBox = null
+        if (!oui) return
+        clientBox = try {
+            com.google.android.gms.cast.framework.CastContext.getSharedInstance(this).sessionManager.currentCastSession?.remoteMediaClient
+        } catch (e: Exception) {
+            null
+        }
+        clientBox?.registerCallback(ecouteBox)
+    }
+
+    /**
+     * Un chargement manqué : si l'enceinte avait reçu l'adresse de la
+     * station telle quelle (un passage du téléphone vers l'enceinte, une
+     * station lointaine dans la file), ses redirections sont suivies et la
+     * lecture repart une fois avec l'adresse finale. Sinon, ou si rien n'a
+     * changé : un message, et l'enceinte arrêtée, file vidée, pour qu'aucune
+     * autre station ne reparte à sa place.
+     */
+    private fun echecSurLaBox() {
+        val maintenant = SystemClock.elapsedRealtime()
+        // L'erreur et l'état « arrêté sur erreur » arrivent ensemble : un seul traitement.
+        if (maintenant - echecLe < 1_500) return
+        echecLe = maintenant
+        val item = demandee ?: return
+        val url = item.localConfiguration?.uri?.toString() ?: return
+        val nom = (item.mediaMetadata.station ?: item.mediaMetadata.title ?: "").toString()
+        val file = fileDemandee
+        if (Adresses.connue(url) != null) {
+            abandonnerSurLaBox(nom)
+            return
+        }
+        // Les redirections déjà en cours de suivi pour elle : les états suivants n'y changent rien.
+        if (relancee == item.mediaId) return
+        relancee = item.mediaId
+        filVoiture.execute {
+            val finale = Adresses.suivre(url)
+            main.post {
+                val p = session?.player ?: return@post
+                if (!distant || demandee?.mediaId != item.mediaId) return@post
+                if (finale == url) {
+                    abandonnerSurLaBox(nom)
+                    return@post
+                }
+                Log.i(Fichiers.JOURNAL, "cast : « $nom » relancée à $finale")
+                // Le temps que le nouveau chargement remplace l'état d'erreur.
+                echecLe = SystemClock.elapsedRealtime()
+                val i = file.indexOfFirst { it.mediaId == item.mediaId }
+                if (i < 0) p.setMediaItems(listOf(item), 0, C.TIME_UNSET) else p.setMediaItems(file, i, C.TIME_UNSET)
+                p.prepare()
+                p.play()
+            }
+        }
+    }
+
+    private fun abandonnerSurLaBox(nom: String) {
+        Log.w(Fichiers.JOURNAL, "cast : « $nom » illisible sur l'enceinte, lecture arrêtée")
+        session?.player?.let {
+            it.stop()
+            it.clearMediaItems()
+        }
+        demandee = null
+        dire(getString(R.string.cast_echec, nom))
+    }
+
     // ---- La dernière écoute, et le widget ----
 
     /**
      * « Lecture » sans rien dans le lecteur, depuis le widget, le casque ou
      * les commandes de lecture d'Android : la dernière écoute est remise.
      */
-    private val reprendreLaDerniere = object : MediaSession.Callback {
+    private val reprendreLaDerniere = object : MediaLibrarySession.Callback {
         override fun onPlaybackResumption(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -949,6 +1133,77 @@ class ServiceLecture : MediaSessionService() {
                 Log.w(Fichiers.JOURNAL, "alarme : pause du casque ignorée (${android.view.KeyEvent.keyCodeToString(touche.keyCode)}), le réveil continue")
             }
             return true
+        }
+
+        // ---- L'écran de la voiture ----
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> = Futures.immediateFuture(LibraryResult.ofItem(voiture.racine(), params))
+
+        override fun onGetChildren(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String, page: Int, pageSize: Int, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = filVoiture.submit<LibraryResult<ImmutableList<MediaItem>>> {
+            val enfants = voiture.enfants(parentId)
+            if (enfants == null) LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+            else LibraryResult.ofItemList(enfants.drop(page * pageSize).take(pageSize), params)
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> =
+            if (mediaId == Voiture.RACINE) Futures.immediateFuture(LibraryResult.ofItem(voiture.racine(), null))
+            else Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_NOT_SUPPORTED))
+
+        override fun onSearch(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<Void>> = filVoiture.submit<LibraryResult<Void>> {
+            val n = voiture.chercher(query).size
+            main.post { session.notifySearchResultChanged(browser, query, n, params) }
+            LibraryResult.ofVoid()
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, page: Int, pageSize: Int, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = filVoiture.submit<LibraryResult<ImmutableList<MediaItem>>> {
+            LibraryResult.ofItemList(voiture.chercher(query).drop(page * pageSize).take(pageSize), params)
+        }
+
+        /**
+         * Ce qu'une manette demande de jouer : de l'écran principal, des
+         * éléments complets, joués tels quels ; de la voiture, des
+         * identifiants, ou une demande à la voix, que `Voiture` rend
+         * jouables, la liste entière derrière la station choisie.
+         */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val complets = mediaItems.all { it.localConfiguration != null }
+            val surLaBox = distant
+            if (complets && !surLaBox) {
+                return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs))
+            }
+            return filVoiture.submit<MediaSession.MediaItemsWithStartPosition> {
+                val choix = if (complets) {
+                    MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
+                } else {
+                    val (elements, debut) = voiture.aJouer(mediaItems, startIndex.coerceAtLeast(0))
+                        ?: throw UnsupportedOperationException("rien de jouable")
+                    Log.i(Fichiers.JOURNAL, "voiture : ${elements.size} élément(s), à partir du ${debut + 1}e")
+                    MediaSession.MediaItemsWithStartPosition(elements, debut, if (startIndex == debut) startPositionMs else C.TIME_UNSET)
+                }
+                if (surLaBox) preparerPourLaBox(choix.mediaItems, choix.startIndex.coerceAtLeast(0))
+                choix
+            }
+        }
+
+        override fun onAddMediaItems(
+            mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> {
+            if (mediaItems.all { it.localConfiguration != null }) return Futures.immediateFuture(mediaItems)
+            return filVoiture.submit<MutableList<MediaItem>> {
+                voiture.aJouer(mediaItems, 0)?.first?.toMutableList() ?: throw UnsupportedOperationException("rien de jouable")
+            }
         }
     }
 

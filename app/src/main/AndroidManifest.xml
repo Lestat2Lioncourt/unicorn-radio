@@ -59,6 +59,16 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.UnicornRadio">
 
+        <!-- Android Auto (correctif 077) : une application de musique, que l'écran de la voiture parcourt. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <!-- Le Cast (correctif 076) : le recepteur par defaut de Google, rien a heberger. -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="androidx.media3.cast.DefaultCastOptionsProvider" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
@@ -118,8 +128,11 @@
             android:name=".lecture.ServiceLecture"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
+            <!-- La session pour le téléphone, la bibliothèque pour l'écran d'une voiture (Android Auto, correctif 077). -->
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
         <!-- Les touches multimédia, du widget ou d'ailleurs, quand le service ne tourne pas :

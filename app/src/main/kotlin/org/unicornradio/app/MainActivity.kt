@@ -428,6 +428,12 @@ class MainActivity : AppCompatActivity() {
         liste.adapter = adaptateur
 
         barre.inflateMenu(R.menu.principal)
+        // Le bouton Cast, branché sur les enceintes et TV Cast du réseau ; sans services Google Play, il reste caché.
+        try {
+            androidx.media3.cast.MediaRouteButtonFactory.setUpMediaRouteButton(this, barre.menu, R.id.diffuser)
+        } catch (e: Throwable) {
+            barre.menu.findItem(R.id.diffuser)?.isVisible = false
+        }
         // Les trois points du menu, de la même teinte que les autres icônes de la barre.
         barre.overflowIcon?.setTint(getColor(R.color.icone_barre))
         barre.setOnMenuItemClickListener {
@@ -3084,9 +3090,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Le menu de l'appui long sur le logo de ce qui joue : le spectre montré ou masqué, ses réglages, l'égaliseur. */
+    /**
+     * Le menu de l'appui long sur le logo de ce qui joue : le spectre montré ou masqué, ses réglages, l'égaliseur,
+     * le mode télé. Sur une enceinte Cast, le son ne passe plus par le téléphone : rien de tout ça n'a de sens,
+     * sauf fermer un mode télé resté ouvert sur un second écran ; sans lui, l'appui long ne fait rien.
+     */
     private fun menuDuLogo() {
         val spectre = org.unicornradio.app.lecture.Spectre
+        val surEnceinte = controleur?.deviceInfo?.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE
+        if (surEnceinte) {
+            if (ModeTele.surUnSecondEcran) {
+                MaterialAlertDialogBuilder(this)
+                    .setItems(arrayOf(getString(R.string.tele_fermer))) { _, _ -> ModeTele.fermerLeSecondEcran() }
+                    .show()
+            }
+            return
+        }
         val actions = listOf<Pair<String, () -> Unit>>(
             getString(if (spectre.visible) R.string.spectre_masquer else R.string.spectre_afficher) to {
                 spectre.montrer(this, !spectre.visible)
@@ -3512,6 +3531,14 @@ class MainActivity : AppCompatActivity() {
         if (restantes != null) minuterie.postDelayed(ticMinuterie, 30_000)
     }
 
+    /** Le nom de l'enceinte ou de la TV Cast qui joue, tel qu'elle le donne. */
+    private fun nomDeLEnceinte(): String = try {
+        @Suppress("DEPRECATION")
+        com.google.android.gms.cast.framework.CastContext.getSharedInstance()?.sessionManager?.currentCastSession?.castDevice?.friendlyName
+    } catch (e: Throwable) {
+        null
+    } ?: getString(R.string.une_enceinte)
+
     private fun rafraichirLecture() {
         val c = controleur
         val element = c?.currentMediaItem
@@ -3522,7 +3549,11 @@ class MainActivity : AppCompatActivity() {
             return
         }
         lecture.visibility = View.VISIBLE
-        lectureSpectre.visibility = if (org.unicornradio.app.lecture.Spectre.visible) View.VISIBLE else View.GONE
+        // Sur une enceinte Cast, le son ne passe plus par le téléphone : ni spectre, ni égaliseur.
+        val surEnceinte = c.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE
+        lectureSpectre.visibility = if (org.unicornradio.app.lecture.Spectre.visible && !surEnceinte) View.VISIBLE else View.GONE
+        barre.menu.findItem(R.id.egaliseur)?.isEnabled = !surEnceinte
+        barre.menu.findItem(R.id.spectre)?.isEnabled = !surEnceinte
         val fiche = element.mediaMetadata
         val episode = element.estUnEpisode
         val nom = (fiche.station ?: fiche.title ?: "").toString()
@@ -3537,7 +3568,7 @@ class MainActivity : AppCompatActivity() {
             c.playbackState == Player.STATE_READY -> if (episode) titre ?: getString(R.string.en_pause) else getString(R.string.en_pause)
             c.playbackState == Player.STATE_ENDED -> titre ?: ""
             else -> ""
-        }
+        }.let { etat -> if (surEnceinte) getString(R.string.sur_l_enceinte, nomDeLEnceinte(), etat).trimEnd(' ', '·') else etat }
         // Pour un épisode, la barre d'avancement, rafraîchie chaque seconde tant que l'écran est là.
         lectureAvancement.visibility = if (episode) View.VISIBLE else View.GONE
         minuterie.removeCallbacks(avancement)
