@@ -1,0 +1,23 @@
+[FR] Support Chromecast et Android Auto (bêta)
+
+Cast :
+Un bouton Cast dans la barre du haut envoie le son sur une enceinte ou une TV compatible Chromecast.
+L'enceinte va chercher le flux elle-même : le téléphone devient une télécommande, et on peut même couper son wifi sans impact.
+Pendant le cast, l'égaliseur et le spectre sont désactivés ; le réveil sonne toujours sur le téléphone.
+
+Android Auto (bêta) :
+Unicorn-Radio apparaît dans Android Auto : Mes favoris, Dossiers, Mes podcasts, et la recherche.
+Android Auto cache les applications installées hors du Play Store : il faut l'autoriser une fois, en activant « Sources inconnues » dans ses paramètres développeur. La marche à suivre : https://github.com/Lestat2Lioncourt/unicorn-radio/blob/main/docs/android-auto.md
+Essayée sur un écran de voiture simulé, pas encore dans une vraie voiture.
+
+[EN] Chromecast and Android Auto (beta) support
+
+Cast:
+A Cast button in the top bar sends the sound to a Chromecast-enabled speaker or TV.
+The speaker fetches the stream itself: the phone becomes a remote control, and you can even turn off its wifi without any impact.
+While casting, the equalizer and the spectrum are disabled; the alarm still rings on the phone.
+
+Android Auto (beta):
+Unicorn-Radio shows up in Android Auto: My favourites, Folders, My podcasts, and search.
+Android Auto hides apps installed outside the Play Store: allow it once by enabling "Unknown sources" in its developer settings. How to: https://github.com/Lestat2Lioncourt/unicorn-radio/blob/main/docs/android-auto.md
+Tested on a simulated car screen, not yet in a real car.
