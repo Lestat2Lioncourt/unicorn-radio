@@ -20,8 +20,8 @@ android {
         applicationId = "org.unicornradio.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 145
-        versionName = "1.16.0"
+        versionCode = 151
+        versionName = "1.17.0"
     }
 
     signingConfigs {

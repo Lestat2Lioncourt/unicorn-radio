@@ -1,0 +1,37 @@
+[FR] Enregistrer la radio, identifier un titre avec Shazam, refonte du menu
+
+Enregistrement :
+« Enregistrer » dans le menu d'une station (appui long) : l'enregistrement commence tout de suite, un point rouge le signale.
+« Mes programmations » : enregistrer une station à l'heure dite, certains jours, chaque semaine si on veut, comme un magnétoscope. Le téléphone peut être en veille.
+Les fichiers vont dans Musique/Unicorn-Radio, sans perte de qualité, jusqu'à quatre heures. On les écoute dans l'application, et le bouton stop revient au direct.
+Une coupure de réseau est reprise toute seule, et signalée dans « Mes enregistrements ».
+On peut écouter une autre station pendant un enregistrement. Les flux HLS ne s'enregistrent pas encore.
+
+Identifier un titre :
+Quand la station n'affiche pas le titre, une loupe remplace le cœur et lance Shazam, s'il est installé.
+Dans le menu de la station depuis le lecteur : « Chercher le titre… » et « Identifier avec Shazam ».
+
+Menu :
+Refonte du menu, avec certaines options regroupées dans des sous-menus.
+
+Réveil :
+Correction d'un bug mineur quand une alarme sonnait alors qu'on écoutait déjà la radio.
+
+[EN] Record the radio, identify a song with Shazam, a redesigned menu
+
+Recording:
+"Record" in a station's menu (long press): recording starts right away, shown by a red dot.
+"My scheduled recordings": record a station at a set time, on chosen days, every week if you like, like a VCR. The phone can be asleep.
+Files go to Music/Unicorn-Radio, with no loss of quality, up to four hours. You play them in the app, and the stop button goes back to live.
+A network cut is resumed automatically and reported in "My recordings".
+You can listen to another station while recording. HLS streams can't be recorded yet.
+
+Identify a song:
+When the station shows no title, a magnifier replaces the heart and starts Shazam, if it is installed.
+In the station's menu from the player: "Search the title…" and "Identify with Shazam".
+
+Menu:
+Redesigned menu, with some options grouped in submenus.
+
+Alarm:
+Fixed a minor bug when an alarm rang while you were already listening to the radio.
