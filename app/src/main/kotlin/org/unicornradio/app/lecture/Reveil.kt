@@ -478,6 +478,8 @@ object Reveil {
         override fun onReceive(ctx: Context, intention: Intent) {
             if (intention.action != ACTION) {
                 toutProgrammer(ctx)
+                // Les enregistrements programmés aussi (correctif 080) : Android les a oubliés de même.
+                org.unicornradio.app.enregistrement.Enregistrements.toutProgrammer(ctx)
                 if (intention.action == Intent.ACTION_BOOT_COMPLETED) {
                     ctx.getSharedPreferences("reveil", Context.MODE_PRIVATE).edit().putLong(DEMARRAGE_RECU, demarrageDuTelephone()).apply()
                 }

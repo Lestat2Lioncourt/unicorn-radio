@@ -2,7 +2,10 @@
 <resources>
     <string name="app_name">Unicorn-Radio</string>
     <string name="importer_une_liste">Import a list…</string>
-    <string name="exporter_mes_radios">Export my radios…</string>
+    <string name="exporter_mes_radios">Export a list…</string>
+    <string name="menu_son">Sound settings</string>
+    <string name="menu_importer_exporter">Import/Export</string>
+    <string name="menu_configuration">Settings</string>
     <string name="aucun_fichier">Nothing here yet.\n\nSearch the directory and star the stations you like, or import a list.</string>
     <plurals name="nombre_de_stations">
         <item quantity="one">%d station</item>
@@ -275,6 +278,8 @@
     <string name="minuterie_arret_dans">Stop in %d min</string>
     <string name="precedemment">Previously · %s</string>
     <string name="aimer_ce_titre">Like this title</string>
+    <string name="identifier_shazam">Identify with Shazam</string>
+    <string name="chercher_le_titre">Search the title…</string>
     <string name="titre_aime">Liked: %s</string>
     <string name="titre_plus_aime">No longer liked: %s</string>
     <string name="titres_aimes_menu">Liked titles…</string>
@@ -496,4 +501,45 @@
     <string name="texte_noel">Christmas is the Christian holiday of the birth of Jesus in Bethlehem. The Gospels give no date; it was in Rome, in the 4th century, that the birth of Christ began to be celebrated on December 25th, perhaps to replace the pagan festivals of the winter solstice and the Unconquered Sun. Some Orthodox Churches celebrate it on January 7th, because they follow the old Julian calendar.\n\nThe nativity scene, showing Mary, Joseph, the child, the donkey and the ox, goes back to Saint Francis of Assisi, who staged a living one in Italy in 1223. The decorated Christmas tree is said to come from Alsace and Germany, at the end of the Middle Ages.\n\nFather Christmas, Santa Claus, is a more recent figure: he descends from Saint Nicholas, who brought presents to good children, and took on his present look, white beard, red suit and sleigh pulled by reindeer, in the United States in the 19th century.\n\nIt is often said that Coca-Cola dressed him in red, in the brand\'s colours. That is a legend: he was already wearing red in the 19th century. But the adverts drawn for Coca-Cola from 1931 by Haddon Sundblom fixed, all over the world, his image as a jolly grandfather in red and white.\n\nOn the evening of December 24th families gather for Christmas Eve dinner, and on the morning of the 25th children discover their presents under the tree.</string>
     <string name="texte_aid">Eid al-Fitr, the \"festival of breaking the fast\", marks the end of Ramadan, the month during which Muslims fast from dawn to sunset. It is one of the two great festivals of Islam, with Eid al-Adha; it is also called the \"lesser Eid\".\n\nIt falls on the first day of the month of Shawwal in the Muslim calendar, which follows the Moon. As the lunar year has eleven days fewer than ours, Eid moves about eleven days earlier each year, and goes through every season in about thirty years. Its exact day often depends on the sighting of the first crescent moon, and can vary from one country to another.\n\nThe day begins with a communal prayer, at the mosque or in the open air. Before it, everyone gives alms, the zakat al-fitr, so that the poorest can also celebrate. Then come visits to relatives, new clothes, presents for the children, and shared pastries. People wish each other \"Eid Mubarak\", \"blessed Eid\".</string>
     <!-- fin -->
+    <string name="enregistrements_menu">Recordings</string>
+    <string name="mes_enregistrements">My recordings…</string>
+    <string name="mes_programmations">My scheduled recordings…</string>
+    <string name="enregistrer">Record</string>
+    <string name="arreter_l_enregistrement">Stop recording</string>
+    <string name="enregistrement_commence">Recording “%s”, 4 h at most.</string>
+    <string name="enregistrement_canal">Recordings</string>
+    <string name="enregistrement_en_cours_titre">Recording</string>
+    <string name="enregistrement_en_cours_texte">%1$s · since %2$s · until %3$s</string>
+    <string name="enregistrement_arreter">Stop</string>
+    <string name="enregistrement_termine">Recording of “%s” finished</string>
+    <string name="enregistrement_echoue">Could not record “%s”</string>
+    <plurals name="enregistrement_coupures">
+        <item quantity="one">⚠ %1$d gap, about %2$s missing</item>
+        <item quantity="other">⚠ %1$d gaps, about %2$s missing</item>
+    </plurals>
+    <string name="enregistrement_interrompu">⚠ Stopped at %s, the stream did not come back</string>
+    <string name="enregistrement_hls">HLS streams cannot be recorded yet.</string>
+    <string name="enregistrement_format">This stream is not recordable audio (%s).</string>
+    <string name="enregistrement_fichier">The file could not be created.</string>
+    <string name="enregistrement_injoignable">The station does not answer.</string>
+    <string name="enregistrement_android10">Recording needs Android 10 or later.</string>
+    <string name="enregistrement_aucun">No recordings yet</string>
+    <string name="enregistrement_aucun_detail">“Record” in a station\'s menu (long press), or a scheduled recording.</string>
+    <string name="enregistrement_en_cours_court">● recording</string>
+    <string name="enregistrement_ecouter">Listen</string>
+    <string name="enregistrement_pas_sur_l_enceinte">A recording plays on the phone: stop casting to the speaker first.</string>
+    <string name="enregistrement_supprimer_question">Delete the recording and its file?</string>
+    <string name="enregistrement_dossier">The files are in Music/Unicorn-Radio.</string>
+    <string name="programmations_titre">Scheduled recordings</string>
+    <string name="programmation_nouvelle">＋ New scheduled recording…</string>
+    <string name="programmation_station">Station</string>
+    <string name="programmation_station_titre">Station to record</string>
+    <string name="programmation_chaque_semaine">Every week</string>
+    <string name="programmation_chaque_semaine_oui">Comes back every week, on the chosen days</string>
+    <string name="programmation_chaque_semaine_non">Only once, on the next chosen day</string>
+    <string name="programmation_prochain_jour">the next time the hour comes</string>
+    <string name="programmation_le">Recording scheduled: %1$s</string>
+    <string name="programmation_aucune_station">No station in your lists: first add one to your favourites or a folder.</string>
+    <string name="revenir_au_direct">Back to live</string>
+    <string name="revenir_au_direct_impossible">This recording\'s station is no longer in your lists.</string>
 </resources>

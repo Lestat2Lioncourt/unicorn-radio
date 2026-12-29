@@ -388,6 +388,17 @@
                     android:contentDescription="@string/suivant"
                     android:src="@drawable/ic_suivant"
                     app:tint="?attr/colorPrimary" />
+
+                <!-- Pendant la lecture d'un enregistrement, à la place de précédent et suivant : revenir au direct. -->
+                <ImageButton
+                    android:id="@+id/lectureDirect"
+                    android:layout_width="40dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/revenir_au_direct"
+                    android:src="@drawable/ic_stop"
+                    android:visibility="gone"
+                    app:tint="?attr/colorPrimary" />
             </LinearLayout>
 
             <LinearLayout

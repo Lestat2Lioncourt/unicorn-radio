@@ -151,7 +151,12 @@ class ServiceLecture : MediaLibraryService() {
                     .build()
         }
         val lecteur = ExoPlayer.Builder(this, rendus)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(DefaultDataSource.Factory(this, http)))
+            // Le débit constant pour se déplacer dans un fichier sans table (un enregistrement, correctif 080, recopie
+            // le flux tel quel : ni en-tête Xing ni index) ; sans effet sur un direct, dont la longueur est inconnue.
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(this, androidx.media3.extractor.DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true))
+                    .setDataSourceFactory(DefaultDataSource.Factory(this, http)),
+            )
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
                 true,
@@ -705,6 +710,8 @@ class ServiceLecture : MediaLibraryService() {
 
     // ---- L'écran du réveil, à l'heure dite ----
 
+    private val GROUPE_SONNERIE = "org.unicornradio.app.SONNERIE"
+
     /** Vrai de l'heure dite à la fin de la sonnerie : l'écran reste, sa notification aussi. */
     @Volatile
     private var ecranVoulu = false
@@ -734,11 +741,6 @@ class ServiceLecture : MediaLibraryService() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        // Un appui sur la notification : l'application, sur ce qui joue.
-        val application = PendingIntent.getActivity(
-            this, 10, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
         fun commande(code: Int, action: String, minutes: Int = 0) = PendingIntent.getService(
             this, code, Intent(this, ServiceLecture::class.java).setAction(action).putExtra(MINUTES, minutes),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -753,8 +755,14 @@ class ServiceLecture : MediaLibraryService() {
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MAX)
             .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
-            .setContentIntent(application)
+            // Un appui sur la notification : l'écran du réveil, ses boutons Arrêter, +1 min, +10 min. Téléphone en
+            // main, Android ne l'ouvre pas de lui-même : il montre un bandeau, que HyperOS replie sans ses boutons
+            // (essai du 2026-12-28, un mémo à 18:15 pendant une écoute : l'appui ouvrait l'application, sans report).
+            .setContentIntent(ecran)
             .setFullScreenIntent(ecran, true)
+            // Un groupe à elle : Android ne la range plus avec les annonces de ce qui est programmé, où ses
+            // boutons se cachaient dans le volet.
+            .setGroup(GROUPE_SONNERIE)
             .apply {
                 // Trois boutons au plus dans une notification : avec une station, « Écouter » prend la place de « +1 min ».
                 if (stationAEcouter) addAction(0, getString(R.string.reveil_ecouter), commande(11, ACTION_CONTINUER))

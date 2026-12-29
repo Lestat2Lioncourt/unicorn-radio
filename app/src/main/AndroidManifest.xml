@@ -7,6 +7,8 @@
     <!-- Le service de lecture tourne en avant-plan, ecran eteint compris. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- L'enregistrement d'une station : un service au premier plan qui recopie un flux (correctif 080). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Le reveil radio : a la minute, comme un reveil ; reprogramme au demarrage du telephone. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -48,6 +50,11 @@
         <package android:name="com.spotify.music" />
         <package android:name="com.aspiro.tidal" />
         <package android:name="com.google.android.apps.youtube.music" />
+        <!-- Shazam, pour identifier le morceau qui joue (correctif 079). -->
+        <package android:name="com.shazam.android" />
+        <intent>
+            <action android:name="com.shazam.android.intent.actions.START_TAGGING" />
+        </intent>
     </queries>
 
     <application
@@ -156,6 +163,15 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- L'enregistrement d'une station, et l'heure venue d'un enregistrement programmé (correctif 080). -->
+        <service
+            android:name=".enregistrement.ServiceEnregistrement"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <receiver
+            android:name=".enregistrement.Enregistrements$Recepteur"
+            android:exported="false" />
 
         <!-- Les notifications de ce qui est programmé : « Annuler », « Ne pas sonner cette fois ». -->
         <receiver

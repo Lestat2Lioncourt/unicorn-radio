@@ -3,6 +3,36 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-28 — 081 · La sonnerie, téléphone en main
+
+Un réveil ou un compte à rebours qui sonne pendant qu'on tient le
+téléphone : un appui sur le bandeau ouvre l'écran du réveil, avec +1 min
+et +10 min, plutôt que l'application. La notification n'est plus rangée
+avec les annonces, où ses boutons se cachaient.
+
+## 2026-12-28 — 080 · L'enregistrement
+
+Enregistrer une station tout de suite, depuis son menu, ou à l'heure dite
+avec « Mes programmations » (jours, durée, chaque semaine). Le flux recopié
+tel quel, sans perte, dans Musique/Unicorn-Radio ; quatre heures au plus ;
+les coupures reprises seules et signalées. Indépendant de l'écoute et du
+cast. Pas encore les flux HLS.
+
+## 2026-12-28 — 079 · Identifier avec Shazam
+
+Une station sans titre : la loupe à la place du cœur lance Shazam en
+écoute. Dans le menu de la station depuis la ligne du lecteur, « Chercher
+le titre… » et « Identifier avec Shazam ». Au casque, Shazam capte le son
+du téléphone, Android le demande à chaque fois.
+
+## 2026-12-28 — 078 · Le menu réorganisé
+
+Le menu « … » tenait plus que l'écran. À la racine, ce qui sert tous les
+jours (échanger avec un téléphone proche, réveil, compte à rebours, titres
+aimés, invitation) ; le reste en trois sous-menus : Configuration du son,
+Importer/Exporter, Configuration. « Exporter mes radios » devient
+« Exporter une liste ».
+
 ## 2026-12-26 — 077 · Android Auto
 
 Unicorn-Radio sur l'écran de la voiture : mes favoris, mes dossiers, mes

@@ -136,6 +136,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lectureBouton: ImageButton
     private lateinit var lecturePrecedent: ImageButton
     private lateinit var lectureSuivant: ImageButton
+    private lateinit var lectureDirect: ImageButton
     private lateinit var lectureMinuterie: View
     private lateinit var lectureAime: ImageButton
     private lateinit var lectureSon: ImageButton
@@ -348,6 +349,7 @@ class MainActivity : AppCompatActivity() {
         lectureBouton = findViewById(R.id.lectureBouton)
         lecturePrecedent = findViewById(R.id.lecturePrecedent)
         lectureSuivant = findViewById(R.id.lectureSuivant)
+        lectureDirect = findViewById(R.id.lectureDirect)
         lectureMinuterie = findViewById(R.id.lectureMinuterie)
         lectureAime = findViewById(R.id.lectureAime)
         lectureAime.setOnClickListener { aimerLeTitreEnCours() }
@@ -463,6 +465,8 @@ class MainActivity : AppCompatActivity() {
                 R.id.spectre -> { ReglagesSon.spectre(this) { rafraichirLecture() }; true }
                 R.id.reveil -> { montrerLesAlarmes(org.unicornradio.app.lecture.Reveil.Genre.REVEIL); true }
                 R.id.compte -> { montrerLesAlarmes(org.unicornradio.app.lecture.Reveil.Genre.COMPTE); true }
+                R.id.mesEnregistrements -> { montrerLesEnregistrements(); true }
+                R.id.mesProgrammations -> { montrerLesProgrammations(); true }
                 else -> false
             }
         }
@@ -473,6 +477,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.videServeur).setOnClickListener { ouvrirServeur.launch(Intent(this, ServeurActivity::class.java)) }
         lectureBouton.setOnClickListener { basculerLecture() }
         // L'élément d'avant ou d'après dans la file du lecteur : la liste de lecture pour un épisode, la liste d'où l'on vient pour une station.
+        lectureDirect.setOnClickListener { revenirAuDirect() }
         lecturePrecedent.setOnClickListener { controleur?.let { c -> if (c.hasPreviousMediaItem()) { c.seekToPreviousMediaItem(); c.play() } } }
         lectureSuivant.setOnClickListener { controleur?.let { c -> if (c.hasNextMediaItem()) { c.seekToNextMediaItem(); c.play() } } }
         lectureMinuterie.setOnClickListener { choisirLaMinuterie() }
@@ -569,6 +574,9 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         // Android a pu perdre les alarmes (un redémarrage dont l'application n'a pas été prévenue) : on les redonne.
         reveil.toutReprogrammer(this)
+        org.unicornradio.app.enregistrement.Enregistrements.toutProgrammer(this)
+        // Un enregistrement qui commence ou finit : le point rouge de la ligne du lecteur suit.
+        org.unicornradio.app.enregistrement.ServiceEnregistrement.surChangement = { rafraichirLecture() }
         if (!avertirDuDemarrage()) avertirDuPleinEcran()
         rafraichirLeSon()
         val jeton = SessionToken(this, ComponentName(this, ServiceLecture::class.java))
@@ -655,6 +663,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        org.unicornradio.app.enregistrement.ServiceEnregistrement.surChangement = null
         // Ce qui ne repasse pas par le rechargement de la liste, un podcast suivi par exemple, est sauvegardé en partant.
         sauvegarder(aLaMain = false)
         Retrouver.surRemplacement = null
@@ -1565,6 +1574,23 @@ class MainActivity : AppCompatActivity() {
         val dossier = ici?.chemin
         val favorite = maListe.estFavorite(station.uuid)
         val actions = ArrayList<Pair<String, () -> Unit>>()
+        // Depuis la ligne du lecteur : le morceau qui joue en tête, le chercher s'il est annoncé, l'identifier avec Shazam (079).
+        if (depuisLaLecture) {
+            val c = controleur
+            val titre = c?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() && it != station.nom && c.currentMediaItem?.mediaId == station.uuid }
+            if (titre != null) actions += getString(R.string.chercher_le_titre) to { menuDuTitre(titre, retirer = null, ensuite = {}) }
+            if (org.unicornradio.app.lecture.Shazam.installe(this)) {
+                actions += getString(R.string.identifier_shazam) to { org.unicornradio.app.lecture.Shazam.identifier(this) }
+            }
+        }
+        // L'enregistrement de la station, tout de suite (correctif 080) ; ou son arrêt.
+        if (org.unicornradio.app.enregistrement.ServiceEnregistrement.enregistre(station.uuid)) {
+            actions += getString(R.string.arreter_l_enregistrement) to {
+                org.unicornradio.app.enregistrement.ServiceEnregistrement.arreter(this, station.uuid)
+            }
+        } else {
+            actions += getString(R.string.enregistrer) to { enregistrerMaintenant(station) }
+        }
         actions += getString(if (favorite) R.string.retirer_des_favoris else R.string.ajouter_aux_favoris) to { etoiler(station) }
         actions += getString(R.string.ranger_dans) to {
             choisirUnDossier(R.string.ranger_dans, station) { chemin ->
@@ -2334,6 +2360,251 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    // ---- Les enregistrements (correctif 080) ----
+
+    private val enreg = org.unicornradio.app.enregistrement.Enregistrements
+
+    /** « Enregistrer » : la station, tout de suite, quatre heures au plus ; « Arrêter » dans la notification. */
+    private fun enregistrerMaintenant(station: Station) {
+        if (!enreg.possible) {
+            Toast.makeText(this, R.string.enregistrement_android10, Toast.LENGTH_LONG).show()
+            return
+        }
+        org.unicornradio.app.enregistrement.ServiceEnregistrement.demarrer(this, station, enreg.DUREE_MAX_MIN)
+        Toast.makeText(this, getString(R.string.enregistrement_commence, station.nom), Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * « Mes enregistrements » : le plus récent en tête, sa date, sa durée, sa
+     * taille, et les coupures s'il y en a eu ; relu chaque seconde, pour ceux
+     * en cours. Un appui : écouter, arrêter, supprimer.
+     */
+    private fun montrerLesEnregistrements() {
+        if (!enreg.possible) {
+            Toast.makeText(this, R.string.enregistrement_android10, Toast.LENGTH_LONG).show()
+            return
+        }
+        val quand = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+        fenetreDeLignes(getString(R.string.enregistrements_menu), chaqueSeconde = true, fermer = {}) {
+            val fiches = enreg.fiches(this)
+            if (fiches.isEmpty()) return@fenetreDeLignes listOf(Ligne(getString(R.string.enregistrement_aucun), getString(R.string.enregistrement_aucun_detail), italique = true))
+            fiches.map { f ->
+                val morceaux = ArrayList<String>()
+                morceaux += quand.format(java.util.Date(f.debut))
+                if (f.erreur != null || (f.octets == 0L && !f.enCours)) {
+                    morceaux += org.unicornradio.app.enregistrement.texteDeLErreur(this, f.erreur)
+                } else {
+                    morceaux += org.unicornradio.app.enregistrement.dureeTexte(f.fin - f.debut)
+                    morceaux += android.text.format.Formatter.formatShortFileSize(this, f.octets)
+                    if (f.enCours) morceaux += getString(R.string.enregistrement_en_cours_court)
+                }
+                val alerte = org.unicornradio.app.enregistrement.avertissement(this, f)
+                Ligne(
+                    titre = f.station,
+                    detail = morceaux.joinToString(" · ") + (alerte?.let { "\n$it" } ?: ""),
+                    surAppui = { menuDeLEnregistrement(f) },
+                )
+            } + Ligne(getString(R.string.enregistrement_dossier), italique = true)
+        }
+    }
+
+    private fun menuDeLEnregistrement(f: org.unicornradio.app.enregistrement.Enregistrements.Fiche) {
+        val actions = ArrayList<Pair<String, () -> Unit>>()
+        if (f.uri != null && f.octets > 0) actions += getString(R.string.enregistrement_ecouter) to { ecouterLEnregistrement(f) }
+        if (f.enCours) {
+            actions += getString(R.string.arreter_l_enregistrement) to {
+                org.unicornradio.app.enregistrement.ServiceEnregistrement.arreter(this, f.uuid)
+                montrerLesEnregistrements()
+            }
+        } else {
+            actions += getString(R.string.supprimer) to {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(f.station)
+                    .setMessage(R.string.enregistrement_supprimer_question)
+                    .setNegativeButton(R.string.annuler) { _, _ -> montrerLesEnregistrements() }
+                    .setPositiveButton(R.string.supprimer) { _, _ -> enreg.supprimerFiche(this, f); montrerLesEnregistrements() }
+                    .show()
+            }
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(f.station)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, i -> actions[i].second() }
+            .setNegativeButton(R.string.annuler) { _, _ -> montrerLesEnregistrements() }
+            .show()
+    }
+
+    /**
+     * Dans le lecteur de l'application, avec la barre pour avancer ou
+     * reculer, la notification, le casque. Pas sur une enceinte Cast : le
+     * fichier est sur le téléphone, l'enceinte ne peut pas aller le chercher.
+     */
+    private fun ecouterLEnregistrement(f: org.unicornradio.app.enregistrement.Enregistrements.Fiche) {
+        if (f.uri == null) return
+        val c = controleur
+        if (c == null) {
+            Toast.makeText(this, R.string.lecteur_pas_pret, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (ServiceLecture.surUneEnceinte) {
+            Toast.makeText(this, R.string.enregistrement_pas_sur_l_enceinte, Toast.LENGTH_LONG).show()
+            return
+        }
+        val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(f.debut))
+        c.setMediaItem(enreg.versElement(f, date))
+        c.prepare()
+        c.play()
+    }
+
+    /** « 21:00 · lun. jeu. · 1 h · chaque semaine ». */
+    private fun detailDeLaProgrammation(p: org.unicornradio.app.enregistrement.Enregistrements.Programmation): String {
+        val morceaux = ArrayList<String>()
+        morceaux += reveil.heureTexte(p.heure, p.minute)
+        morceaux += reveil.joursTexte(this, p.jours, getString(R.string.programmation_prochain_jour))
+        morceaux += reveil.dureeTexte(p.minutes)
+        if (p.chaqueSemaine && p.jours.isNotEmpty()) morceaux += getString(R.string.programmation_chaque_semaine).lowercase()
+        return morceaux.joinToString(" · ")
+    }
+
+    /** « Mes programmations » : chacune sa station, son détail et son interrupteur ; « ＋ Nouvelle programmation… » en dernier. */
+    private fun montrerLesProgrammations() {
+        if (!enreg.possible) {
+            Toast.makeText(this, R.string.enregistrement_android10, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!reveil.peutProgrammer(this)) {
+            demanderLaPermissionDuReveil()
+            return
+        }
+        fenetreDeLignes(getString(R.string.programmations_titre), chaqueSeconde = false, fermer = {}) {
+            enreg.programmations(this).map { p ->
+                Ligne(
+                    titre = p.station.nom,
+                    detail = detailDeLaProgrammation(p),
+                    coche = p.actif,
+                    surAppui = { reglerLaProgrammation(p.id) },
+                    surBascule = { oui ->
+                        val quand = enreg.garder(this, p.copy(actif = oui))
+                        if (oui) direLaProgrammationDEnregistrement(quand)
+                    },
+                )
+            } + Ligne(getString(R.string.programmation_nouvelle), surAppui = { nouvelleProgrammation() })
+        }
+    }
+
+    private fun direLaProgrammationDEnregistrement(quand: Long?) {
+        val texte = if (quand == null) getString(R.string.reveil_permission) else getString(
+            R.string.programmation_le,
+            android.text.format.DateUtils.formatDateTime(
+                this, quand,
+                android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME,
+            ),
+        )
+        Toast.makeText(this, texte, Toast.LENGTH_LONG).show()
+    }
+
+    /** La station, l'heure, les jours, la durée, à la suite ; puis en marche. */
+    private fun nouvelleProgrammation() {
+        choisirLaStationAEnregistrer(null, annuler = { montrerLesProgrammations() }) { station ->
+            choisirLHeure(21, 0, annuler = { montrerLesProgrammations() }) { h, m ->
+                choisirLesJours(emptySet(), annuler = { montrerLesProgrammations() }) { jours ->
+                    choisirLaDureeDEnregistrement(60, annuler = { montrerLesProgrammations() }) { minutes ->
+                        val p = org.unicornradio.app.enregistrement.Enregistrements.Programmation(
+                            id = enreg.nouvelId(this), station = station, heure = h, minute = m, jours = jours, minutes = minutes,
+                        )
+                        direLaProgrammationDEnregistrement(enreg.garder(this, p))
+                        montrerLesProgrammations()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Les réglages d'une programmation, sur le modèle de ceux d'un réveil. */
+    private fun reglerLaProgrammation(id: Int) {
+        val premiere = enreg.programmation(this, id) ?: return
+        val modifier = { p: org.unicornradio.app.enregistrement.Enregistrements.Programmation ->
+            val quand = enreg.garder(this, p)
+            if (p.actif) direLaProgrammationDEnregistrement(quand)
+            reglerLaProgrammation(id)
+        }
+        fenetreDeLignes(premiere.station.nom, chaqueSeconde = false, fermer = { montrerLesProgrammations() }) {
+            val p = enreg.programmation(this, id) ?: return@fenetreDeLignes null
+            val lignes = ArrayList<Ligne>()
+            lignes += Ligne(getString(R.string.ligne_en_marche), coche = p.actif, surBascule = { oui ->
+                val quand = enreg.garder(this, p.copy(actif = oui))
+                if (oui) direLaProgrammationDEnregistrement(quand)
+            })
+            lignes += Ligne(getString(R.string.programmation_station), p.station.nom, surAppui = {
+                choisirLaStationAEnregistrer(p.station, annuler = { reglerLaProgrammation(id) }) { s -> modifier(p.copy(station = s)) }
+            })
+            lignes += Ligne(getString(R.string.ligne_heure), reveil.heureTexte(p.heure, p.minute), surAppui = {
+                choisirLHeure(p.heure, p.minute, annuler = { reglerLaProgrammation(id) }) { h, m -> modifier(p.copy(heure = h, minute = m, actif = true)) }
+            })
+            lignes += Ligne(getString(R.string.ligne_jours), reveil.joursTexte(this, p.jours, getString(R.string.programmation_prochain_jour)), surAppui = {
+                choisirLesJours(p.jours, annuler = { reglerLaProgrammation(id) }) { jours -> modifier(p.copy(jours = jours)) }
+            })
+            // Chaque semaine n'a de sens qu'avec des jours choisis.
+            if (p.jours.isNotEmpty()) {
+                lignes += Ligne(
+                    titre = getString(R.string.programmation_chaque_semaine),
+                    detail = getString(if (p.chaqueSemaine) R.string.programmation_chaque_semaine_oui else R.string.programmation_chaque_semaine_non),
+                    coche = p.chaqueSemaine,
+                    surBascule = { oui -> enreg.programmation(this, id)?.let { enreg.garder(this, it.copy(chaqueSemaine = oui)) } },
+                )
+            }
+            lignes += Ligne(getString(R.string.ligne_duree), reveil.dureeTexte(p.minutes), surAppui = {
+                choisirLaDureeDEnregistrement(p.minutes, annuler = { reglerLaProgrammation(id) }) { minutes -> modifier(p.copy(minutes = minutes)) }
+            })
+            lignes += Ligne(getString(R.string.supprimer), surAppui = {
+                enreg.supprimer(this, id)
+                montrerLesProgrammations()
+            })
+            lignes
+        }
+    }
+
+    /** Mes stations, celle d'avant cochée ; les flux HLS ne s'enregistrent pas encore, ils ne sont pas proposés. */
+    private fun choisirLaStationAEnregistrer(avant: Station?, annuler: () -> Unit, suite: (Station) -> Unit) {
+        val stations = toutesMesStations().filter { !it.hls }
+        if (stations.isEmpty()) {
+            Toast.makeText(this, R.string.programmation_aucune_station, Toast.LENGTH_LONG).show()
+            annuler()
+            return
+        }
+        var choisi = avant?.let { a -> stations.indexOfFirst { it.uuid == a.uuid } } ?: -1
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.programmation_station_titre)
+            .setSingleChoiceItems(stations.map { it.nom }.toTypedArray(), choisi) { _, i -> choisi = i }
+            .setNegativeButton(R.string.annuler) { _, _ -> annuler() }
+            .setPositiveButton(R.string.valider) { _, _ -> if (choisi >= 0) suite(stations[choisi]) else annuler() }
+            .setOnCancelListener { annuler() }
+            .show()
+    }
+
+    /** La durée, sur les roues du compte à rebours, ramenée à quatre heures au plus. */
+    private fun choisirLaDureeDEnregistrement(avant: Int, annuler: () -> Unit, suite: (Int) -> Unit) {
+        choisirLaDuree(avant, annuler = annuler) { minutes -> suite(minutes.coerceAtMost(enreg.DUREE_MAX_MIN)) }
+    }
+
+    /**
+     * Le stop d'un enregistrement : sa station en direct, seule dans le
+     * lecteur. Sa fiche est gardée avec l'enregistrement ; pour un
+     * enregistrement plus ancien qu'elle, la station de mes listes.
+     */
+    private fun revenirAuDirect() {
+        val c = controleur ?: return
+        val id = c.currentMediaItem?.mediaId?.removePrefix(enreg.PREFIXE)?.toLongOrNull() ?: return
+        val f = enreg.fiches(this).firstOrNull { it.id == id }
+        val station = f?.laStation ?: f?.let { fiche -> toutesMesStations().firstOrNull { it.uuid == fiche.uuid } }
+        if (station == null) {
+            Toast.makeText(this, R.string.revenir_au_direct_impossible, Toast.LENGTH_LONG).show()
+            return
+        }
+        c.setMediaItem(station.versElement())
+        c.prepare()
+        c.play()
+    }
+
     /** Mes stations, favoris puis dossiers, chacune une fois. */
     private fun toutesMesStations(): List<Station> {
         val racine = maListe.charger() ?: return emptyList()
@@ -3039,7 +3310,8 @@ class MainActivity : AppCompatActivity() {
     /** La barre et le temps restant de l'épisode en cours, sauf pendant que le doigt tient la barre. */
     private fun rafraichirAvancement() {
         val c = controleur ?: return
-        if (c.currentMediaItem?.estUnEpisode != true) return
+        val courant = c.currentMediaItem ?: return
+        if (!courant.estUnEpisode && !courant.mediaId.startsWith(org.unicornradio.app.enregistrement.Enregistrements.PREFIXE)) return
         val duree = c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
         val position = c.currentPosition.coerceAtLeast(0)
         if (barreTenue) return
@@ -3320,6 +3592,8 @@ class MainActivity : AppCompatActivity() {
             ouvrirLaFile()
             return
         }
+        // Un enregistrement : ni titres passés ni station à montrer.
+        if (element.mediaId.startsWith(org.unicornradio.app.enregistrement.Enregistrements.PREFIXE)) return
         val nom = element.mediaMetadata.station?.toString() ?: return
         val enCours = c.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() && it != nom }
         montrerLesPrecedents(element.mediaId, nom, enCours)
@@ -3393,13 +3667,18 @@ class MainActivity : AppCompatActivity() {
 
     // ---- Les titres aimés ----
 
-    /** Le cœur de la ligne de lecture : le titre que la station annonce, aimé ou plus. */
+    /** Le cœur de la ligne de lecture : le titre que la station annonce, aimé ou plus. Sans titre, la loupe : Shazam. */
     private fun aimerLeTitreEnCours() {
         val c = controleur ?: return
         val element = c.currentMediaItem ?: return
         if (element.estUnEpisode) return
-        val nom = element.mediaMetadata.station?.toString() ?: return
-        val titre = c.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() && it != nom } ?: return
+        // Sans station (un enregistrement) ou sans titre : la loupe, Shazam.
+        val nom = element.mediaMetadata.station?.toString()
+        val titre = nom?.let { n -> c.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() && it != n } }
+        if (nom == null || titre == null) {
+            org.unicornradio.app.lecture.Shazam.identifier(this)
+            return
+        }
         aimer(titre, nom, element.mediaId)
         rafraichirLecture()
     }
@@ -3557,7 +3836,12 @@ class MainActivity : AppCompatActivity() {
         val fiche = element.mediaMetadata
         val episode = element.estUnEpisode
         val nom = (fiche.station ?: fiche.title ?: "").toString()
-        lectureNom.text = nom
+        // Un point rouge devant le nom tant que la station s'enregistre (correctif 080).
+        lectureNom.text = if (!episode && org.unicornradio.app.enregistrement.ServiceEnregistrement.enregistre(element.mediaId)) {
+            android.text.SpannableString("● $nom").apply {
+                setSpan(android.text.style.ForegroundColorSpan(0xFFD32F2F.toInt()), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        } else nom
         // Le titre du flux : ce que le lecteur combine, quand il diffère du nom de la station. Pour un épisode, le podcast.
         val titre = if (episode) fiche.artist?.toString() else c.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() && it != nom }
         val erreur = c.playerError
@@ -3570,15 +3854,23 @@ class MainActivity : AppCompatActivity() {
             else -> ""
         }.let { etat -> if (surEnceinte) getString(R.string.sur_l_enceinte, nomDeLEnceinte(), etat).trimEnd(' ', '·') else etat }
         // Pour un épisode, la barre d'avancement, rafraîchie chaque seconde tant que l'écran est là.
-        lectureAvancement.visibility = if (episode) View.VISIBLE else View.GONE
+        // Un enregistrement aussi (correctif 080) : un fichier où l'on avance et recule.
+        val unFichier = episode || element.mediaId.startsWith(org.unicornradio.app.enregistrement.Enregistrements.PREFIXE)
+        lectureAvancement.visibility = if (unFichier) View.VISIBLE else View.GONE
         minuterie.removeCallbacks(avancement)
-        if (episode) { rafraichirAvancement(); minuterie.postDelayed(avancement, 1_000) }
+        if (unFichier) { rafraichirAvancement(); minuterie.postDelayed(avancement, 1_000) }
         if (episode) lectureVitesse.text = org.unicornradio.app.lecture.Vitesse.texte(this, org.unicornradio.app.lecture.Vitesse.lue(this))
-        // Le cœur, pour une station qui annonce un titre : plein s'il est déjà aimé.
+        // Le cœur, pour une station qui annonce un titre : plein s'il est déjà aimé. Sans titre, pendant
+        // l'écoute, la loupe de Shazam à sa place, s'il est installé (correctif 079).
         if (!episode && titre != null) {
             lectureAime.visibility = View.VISIBLE
             val aime = TitresAimes.estAime(this, titre, element.mediaId)
             lectureAime.setImageResource(if (aime) R.drawable.ic_coeur else R.drawable.ic_coeur_vide)
+            lectureAime.contentDescription = getString(R.string.aimer_ce_titre)
+        } else if (!episode && c.isPlaying && org.unicornradio.app.lecture.Shazam.installe(this)) {
+            lectureAime.visibility = View.VISIBLE
+            lectureAime.setImageResource(R.drawable.ic_identifier)
+            lectureAime.contentDescription = getString(R.string.identifier_shazam)
         } else {
             lectureAime.visibility = View.GONE
         }
@@ -3586,6 +3878,11 @@ class MainActivity : AppCompatActivity() {
         val enLecture = c.playWhenReady && erreur == null
         lectureBouton.setImageResource(if (enLecture) R.drawable.ic_pause else R.drawable.ic_lecture)
         lectureBouton.contentDescription = getString(if (enLecture) R.string.pause else R.string.lire)
+        // Un enregistrement : seul dans le lecteur, ni précédent ni suivant ; le stop pour revenir au direct.
+        val unEnregistrement = element.mediaId.startsWith(org.unicornradio.app.enregistrement.Enregistrements.PREFIXE)
+        lecturePrecedent.visibility = if (unEnregistrement) View.GONE else View.VISIBLE
+        lectureSuivant.visibility = if (unEnregistrement) View.GONE else View.VISIBLE
+        lectureDirect.visibility = if (unEnregistrement) View.VISIBLE else View.GONE
         // Grisés quand il n'y a rien derrière ou devant.
         lecturePrecedent.isEnabled = c.hasPreviousMediaItem()
         lecturePrecedent.alpha = if (lecturePrecedent.isEnabled) 1f else 0.3f

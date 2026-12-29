@@ -33,6 +33,8 @@ object DerniereEcoute {
     fun noter(ctx: Context, element: MediaItem) {
         // La sonnerie d'une alarme n'est pas une écoute.
         if (element.mediaId == "reveil-sonnerie") return
+        // Un enregistrement non plus : il se rouvre depuis « Mes enregistrements » (correctif 080).
+        if (element.mediaId.startsWith(org.unicornradio.app.enregistrement.Enregistrements.PREFIXE)) return
         val o = if (element.estUnEpisode) {
             JSONObject().put("type", "episode")
         } else {

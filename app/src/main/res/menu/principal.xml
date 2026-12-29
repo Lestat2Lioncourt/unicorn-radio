@@ -18,28 +18,6 @@
         android:title="@string/langue"
         app:actionLayout="@layout/drapeaux"
         app:showAsAction="always" />
-    <!-- Dans les trois points : le serveur, importer, exporter, vider la liste de lecture quand elle est ouverte, la mise à jour. -->
-    <item
-        android:id="@+id/serveur"
-        android:title="@string/serveur_menu"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/importerMenu"
-        android:title="@string/importer_une_liste"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/exporter"
-        android:title="@string/exporter_mes_radios"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/echangerProche"
-        android:title="@string/proche_menu"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/exporterOpml"
-        android:title="@string/exporter_mes_podcasts"
-        android:visible="false"
-        app:showAsAction="never" />
     <!-- Le mode sélection de la liste de lecture : retirer les cochés, tout cocher. -->
     <item
         android:id="@+id/retirerSelection"
@@ -51,26 +29,13 @@
         android:title="@string/tout_selectionner"
         android:visible="false"
         app:showAsAction="never" />
+    <!--
+        Dans les trois points (correctif 078) : à la racine, ce qui sert tous les jours ;
+        le reste en trois sous-menus, le son, importer et exporter, la configuration.
+    -->
     <item
-        android:id="@+id/viderLaListe"
-        android:title="@string/vider_la_liste"
-        android:visible="false"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/sauvegarde"
-        android:title="@string/sauvegarde_automatique"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/egaliseur"
-        android:title="@string/eq_menu"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/spectre"
-        android:title="@string/spectre_menu"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/titresAimes"
-        android:title="@string/titres_aimes_menu"
+        android:id="@+id/echangerProche"
+        android:title="@string/proche_menu"
         app:showAsAction="never" />
     <item
         android:id="@+id/reveil"
@@ -81,13 +46,77 @@
         android:title="@string/compte_menu"
         app:showAsAction="never" />
     <item
+        android:id="@+id/titresAimes"
+        android:title="@string/titres_aimes_menu"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/viderLaListe"
+        android:title="@string/vider_la_liste"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/invitation"
         android:title="@string/invitation_qrcode"
         app:showAsAction="never" />
     <item
-        android:id="@+id/miseAJour"
-        android:title="@string/mise_a_jour_menu"
-        app:showAsAction="never" />
+        android:id="@+id/menuSon"
+        android:title="@string/menu_son"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/egaliseur"
+                android:title="@string/eq_menu" />
+            <item
+                android:id="@+id/spectre"
+                android:title="@string/spectre_menu" />
+        </menu>
+    </item>
+    <item
+        android:id="@+id/menuEnregistrements"
+        android:title="@string/enregistrements_menu"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/mesEnregistrements"
+                android:title="@string/mes_enregistrements" />
+            <item
+                android:id="@+id/mesProgrammations"
+                android:title="@string/mes_programmations" />
+        </menu>
+    </item>
+    <item
+        android:id="@+id/menuEchanges"
+        android:title="@string/menu_importer_exporter"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/importerMenu"
+                android:title="@string/importer_une_liste" />
+            <item
+                android:id="@+id/exporter"
+                android:title="@string/exporter_mes_radios" />
+            <item
+                android:id="@+id/exporterOpml"
+                android:title="@string/exporter_mes_podcasts"
+                android:visible="false" />
+        </menu>
+    </item>
+    <item
+        android:id="@+id/menuConfiguration"
+        android:title="@string/menu_configuration"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/serveur"
+                android:title="@string/serveur_menu" />
+            <item
+                android:id="@+id/sauvegarde"
+                android:title="@string/sauvegarde_automatique" />
+            <item
+                android:id="@+id/miseAJour"
+                android:title="@string/mise_a_jour_menu" />
+        </menu>
+    </item>
     <item
         android:id="@+id/aPropos"
         android:title="@string/a_propos"

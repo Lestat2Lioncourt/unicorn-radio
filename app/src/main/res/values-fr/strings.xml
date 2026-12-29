@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="importer_une_liste">Importer une liste…</string>
-    <string name="exporter_mes_radios">Exporter mes radios…</string>
+    <string name="exporter_mes_radios">Exporter une liste…</string>
+    <string name="menu_son">Configuration du son</string>
+    <string name="menu_importer_exporter">Importer/Exporter</string>
+    <string name="menu_configuration">Configuration</string>
     <string name="aucun_fichier">Rien pour l\'instant.\n\nCherchez dans l\'annuaire et mettez une étoile aux stations qui vous plaisent, ou importez une liste.</string>
     <plurals name="nombre_de_stations">
         <item quantity="one">%d station</item>
@@ -273,6 +276,8 @@
     <string name="minuterie_arret_dans">Arrêt dans %d min</string>
     <string name="precedemment">Précédemment · %s</string>
     <string name="aimer_ce_titre">Aimer ce titre</string>
+    <string name="identifier_shazam">Identifier avec Shazam</string>
+    <string name="chercher_le_titre">Chercher le titre…</string>
     <string name="titre_aime">Aimé : %s</string>
     <string name="titre_plus_aime">Plus aimé : %s</string>
     <string name="titres_aimes_menu">Titres aimés…</string>
@@ -491,4 +496,46 @@
     <string name="texte_noel">Noël est la fête chrétienne de la naissance de Jésus, à Bethléem. Les Évangiles ne donnent pas de date ; c\'est à Rome, au IVe siècle, que la naissance du Christ commence à être fêtée le 25 décembre, peut-être pour remplacer les fêtes païennes du solstice d\'hiver et du Soleil invaincu. Certaines Églises orthodoxes la célèbrent le 7 janvier, parce qu\'elles suivent l\'ancien calendrier julien.\n\nLa crèche, qui représente la scène de la Nativité avec Marie, Joseph, l\'enfant, l\'âne et le bœuf, remonte à saint François d\'Assise, qui en organisa une vivante en Italie en 1223. Le sapin décoré viendrait d\'Alsace et d\'Allemagne, à la fin du Moyen Âge.\n\nLe Père Noël est un personnage plus récent : il descend de saint Nicolas, qui apportait des cadeaux aux enfants sages, et prend son allure actuelle, barbe blanche, habit rouge et traîneau tiré par des rennes, aux États-Unis au XIXe siècle.\n\nOn raconte souvent que Coca-Cola l\'a habillé de rouge, aux couleurs de la marque. C\'est une légende : il portait déjà du rouge au XIXe siècle. Mais les publicités dessinées pour Coca-Cola à partir de 1931 par Haddon Sundblom ont fixé, dans le monde entier, son image de grand-père jovial en rouge et blanc.\n\nLe soir du 24 décembre, on se retrouve en famille autour du réveillon, et le matin du 25, les enfants découvrent leurs cadeaux au pied du sapin.</string>
     <string name="texte_aid">L\'Aïd el-Fitr, la « fête de la rupture du jeûne », marque la fin du ramadan, le mois pendant lequel les musulmans jeûnent du lever au coucher du soleil. C\'est l\'une des deux grandes fêtes de l\'islam, avec l\'Aïd el-Kébir ; on l\'appelle aussi le « petit Aïd ».\n\nElle tombe le premier jour du mois de chawwal, dans le calendrier musulman, qui suit la Lune. Comme l\'année lunaire compte onze jours de moins que la nôtre, l\'Aïd avance d\'environ onze jours chaque année, et passe par toutes les saisons en une trentaine d\'années. Son jour exact dépend souvent de l\'observation du premier croissant de lune, et peut varier d\'un pays à l\'autre.\n\nLa journée commence par une prière collective, à la mosquée ou en plein air. Avant elle, chacun verse une aumône, la zakat el-fitr, pour que les plus pauvres puissent aussi faire la fête. Puis viennent les visites aux proches, les habits neufs, les cadeaux aux enfants, et les pâtisseries partagées. On se souhaite « Aïd moubarak », « bonne fête ».</string>
     <!-- fin -->
+    <string name="enregistrements_menu">Enregistrements</string>
+    <string name="mes_enregistrements">Mes enregistrements…</string>
+    <string name="mes_programmations">Mes programmations…</string>
+    <string name="enregistrer">Enregistrer</string>
+    <string name="arreter_l_enregistrement">Arrêter l\'enregistrement</string>
+    <string name="enregistrement_commence">Enregistrement de « %s » commencé, 4 h au plus.</string>
+    <string name="enregistrement_canal">Enregistrements</string>
+    <string name="enregistrement_en_cours_titre">Enregistrement en cours</string>
+    <string name="enregistrement_en_cours_texte">%1$s · depuis %2$s · jusqu\'à %3$s</string>
+    <string name="enregistrement_arreter">Arrêter</string>
+    <string name="enregistrement_termine">Enregistrement de « %s » terminé</string>
+    <string name="enregistrement_echoue">Enregistrement de « %s » impossible</string>
+    <plurals name="enregistrement_coupures">
+        <item quantity="one">⚠ %1$d coupure, environ %2$s manquantes</item>
+        <item quantity="many">⚠ %1$d coupures, environ %2$s manquantes</item>
+        <item quantity="other">⚠ %1$d coupures, environ %2$s manquantes</item>
+    </plurals>
+    <string name="enregistrement_interrompu">⚠ Interrompu à %s, le flux n\'est pas revenu</string>
+    <string name="enregistrement_hls">Les flux HLS ne s\'enregistrent pas encore.</string>
+    <string name="enregistrement_format">Ce flux n\'est pas un son enregistrable (%s).</string>
+    <string name="enregistrement_fichier">Le fichier n\'a pas pu être créé.</string>
+    <string name="enregistrement_injoignable">La station ne répond pas.</string>
+    <string name="enregistrement_android10">L\'enregistrement demande Android 10 ou plus récent.</string>
+    <string name="enregistrement_aucun">Aucun enregistrement pour l\'instant</string>
+    <string name="enregistrement_aucun_detail">« Enregistrer » dans le menu d\'une station (appui long), ou une programmation.</string>
+    <string name="enregistrement_en_cours_court">● en cours</string>
+    <string name="enregistrement_ecouter">Écouter</string>
+    <string name="enregistrement_pas_sur_l_enceinte">Un enregistrement se lit sur le téléphone : arrêtez d\'abord la diffusion sur l\'enceinte.</string>
+    <string name="enregistrement_supprimer_question">Supprimer l\'enregistrement et son fichier ?</string>
+    <string name="enregistrement_dossier">Les fichiers sont dans Musique/Unicorn-Radio.</string>
+    <string name="programmations_titre">Programmations</string>
+    <string name="programmation_nouvelle">＋ Nouvelle programmation…</string>
+    <string name="programmation_station">Station</string>
+    <string name="programmation_station_titre">Station à enregistrer</string>
+    <string name="programmation_chaque_semaine">Chaque semaine</string>
+    <string name="programmation_chaque_semaine_oui">Revient chaque semaine, les jours choisis</string>
+    <string name="programmation_chaque_semaine_non">Une seule fois, le prochain jour choisi</string>
+    <string name="programmation_prochain_jour">le prochain jour où l\'heure revient</string>
+    <string name="programmation_le">Enregistrement programmé : %1$s</string>
+    <string name="programmation_aucune_station">Aucune station dans vos listes : ajoutez-en d\'abord une aux favoris ou à un dossier.</string>
+    <string name="revenir_au_direct">Revenir au direct</string>
+    <string name="revenir_au_direct_impossible">La station de cet enregistrement n\'est plus dans vos listes.</string>
 </resources>
