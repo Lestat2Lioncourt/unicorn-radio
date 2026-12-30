@@ -1,0 +1,23 @@
+[FR] Alarmes sur le bracelet, écran des autorisations
+
+Bracelet et montre :
+Le réveil et le compte à rebours qui sonnent arrivent sur un bracelet ou une montre reliés au téléphone, avec une vibration toutes les 3 secondes pendant 10 minutes au plus.
+Activation via l'option « Bracelet » dans les réglages de chaque réveil et compte à rebours.
+La fin d'un enregistrement arrive aussi sur le bracelet, sans son sur le téléphone.
+Sur certains bracelets, l'arrêt se fait sur le téléphone si le bracelet n'affiche pas les boutons de l'application.
+
+Autorisations :
+Un écran « Autorisations », dans Configuration, liste tout ce dont le réveil, le compte à rebours et les notifications ont besoin, avec l'état de chacune et un appui pour ouvrir le bon réglage.
+Il s'ouvre aussi de lui-même après le premier réveil programmé.
+
+[EN] Alarms on your wristband, permissions screen
+
+Wristband and watch:
+A ringing alarm or countdown reaches a wristband or watch linked to the phone, vibrating every 3 seconds for up to 10 minutes.
+Turned on with the "Wristband" option in the settings of each alarm and countdown.
+The end of a recording also reaches the wristband, with no sound on the phone.
+On some wristbands, stop it on the phone if the wristband doesn't show the app's buttons.
+
+Permissions:
+A "Permissions" screen, under Settings, lists everything alarms, countdowns and notifications need, with the state of each and a tap to open the right setting.
+It also opens by itself after the first alarm is set.
