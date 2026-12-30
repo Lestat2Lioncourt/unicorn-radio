@@ -127,7 +127,8 @@ dossiers en place.
 
 ---
 
-Dernière publication : 1.17.0, code 151, le 2026-12-29 (essais 1.16.0.1 à
+Dernière publication : 1.18.0, code 158, le 2026-12-30 (essais 1.17.0.1 à
+1.17.0.6, codes 152 à 157). Avant elle, la 1.17.0, code 151, le 2026-12-29 (essais 1.16.0.1 à
 1.16.0.5, codes 146 à 150). Avant elle, la 1.16.0, code 145, le 2026-12-27 (essais 1.15.2.1 à
 1.15.2.6, codes 139 à 144). Avant elle, la 1.15.2, code 138, le 2026-12-25 (essais 1.15.1.1 à
 1.15.1.3, codes 135 à 137). Avant elle, la 1.15.1, code 134, le 2026-12-24 (essais 1.15.0.1 à
