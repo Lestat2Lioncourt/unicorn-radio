@@ -711,6 +711,7 @@ class ServiceLecture : MediaLibraryService() {
     // ---- L'écran du réveil, à l'heure dite ----
 
     private val GROUPE_SONNERIE = "org.unicornradio.app.SONNERIE"
+    private val GROUPE_BRACELET = "org.unicornradio.app.BRACELET"
 
     /** Vrai de l'heure dite à la fin de la sonnerie : l'écran reste, sa notification aussi. */
     @Volatile
@@ -724,6 +725,8 @@ class ServiceLecture : MediaLibraryService() {
      * notification, avec les mêmes boutons ; un appui ouvre l'application.
      */
     private fun montrerLEcran() {
+        // Appelée aussi pour rafraîchir les boutons : le bracelet n'est prévenu qu'au début de la sonnerie.
+        val commence = !ecranVoulu
         ecranVoulu = true
         val gestionnaire = getSystemService(android.app.NotificationManager::class.java)
         if (gestionnaire.getNotificationChannel(CANAL_SONNERIE) == null) {
@@ -776,6 +779,93 @@ class ServiceLecture : MediaLibraryService() {
         } catch (e: Exception) {
             Log.w(Fichiers.JOURNAL, "alarme : notification de l'écran refusée : ${e.message}")
         }
+        // Le bracelet, si l'alarme le veut (sans alarme connue : oui).
+        if (commence && alarmeQuiSonne?.bracelet != false) {
+            debutDeLaSonnerie = System.currentTimeMillis()
+            relances = 0
+            main.removeCallbacks(relancerLeBracelet)
+            prevenirLeBracelet(gestionnaire)
+            main.postDelayed(relancerLeBracelet, RELANCE_BRACELET_MS)
+        }
+    }
+
+    /** Une commande au service, pour un bouton de notification du réveil. */
+    private fun commandeDuReveil(code: Int, action: String, minutes: Int = 0): PendingIntent = PendingIntent.getService(
+        this, code, Intent(this, ServiceLecture::class.java).setAction(action).putExtra(MINUTES, minutes),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** L'heure où la sonnerie a commencé, que la notification du bracelet affiche à chaque relance. */
+    private var debutDeLaSonnerie = 0L
+
+    /** Combien de fois la notification du bracelet est partie depuis le début de la sonnerie. */
+    private var relances = 0
+
+    /**
+     * Une notification n'arrive au bracelet qu'avec une vibration courte :
+     * tant que ça sonne, elle repart toutes les trois secondes, comme une alarme qui
+     * insiste. Arrêtée avec l'écran (`cacherLEcran`), et au bout de dix
+     * minutes : le bracelet se tait, le téléphone sonne encore.
+     */
+    private val relancerLeBracelet = object : Runnable {
+        override fun run() {
+            if (!ecranVoulu) return
+            // Dix minutes au plus : ensuite le bracelet se tait, le téléphone sonne encore.
+            if (System.currentTimeMillis() - debutDeLaSonnerie >= DUREE_BRACELET_MS) return
+            getSystemService(android.app.NotificationManager::class.java)?.let { prevenirLeBracelet(it) }
+            main.postDelayed(this, RELANCE_BRACELET_MS)
+        }
+    }
+
+    /**
+     * Une seconde notification, courte, pour un bracelet ou une montre : les
+     * applications qui les relaient (Mi Fitness et d'autres) écartent les
+     * notifications permanentes, comme celle de la sonnerie. Celle-ci ne
+     * l'est pas : effaçable, d'importance normale sur un canal à elle, sans
+     * son (le son est celui du lecteur), dans un groupe à elle pour ne pas
+     * cacher les boutons de la sonnerie. Retirée avec l'écran, et d'elle-même
+     * au bout de dix minutes ; un report qui sonne la réémet.
+     *
+     * Relancée toutes les trois secondes, mise à jour sous le même identifiant : deux
+     * identifiants tour à tour, l'un retiré quand l'autre part, effaçaient
+     * sur le bracelet celle qu'on ouvrait, avec ses boutons.
+     */
+    private fun prevenirLeBracelet(gestionnaire: android.app.NotificationManager) {
+        if (gestionnaire.getNotificationChannel(CANAL_BRACELET) == null) {
+            gestionnaire.createNotificationChannel(
+                android.app.NotificationChannel(CANAL_BRACELET, getString(R.string.bracelet_canal), android.app.NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                },
+            )
+        }
+        val a = alarmeQuiSonne
+        val heure = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(debutDeLaSonnerie))
+        val texte = a?.let { "$heure · ${Reveil.sonTexte(it.son)}" } ?: heure
+        val notification = androidx.core.app.NotificationCompat.Builder(this, CANAL_BRACELET)
+            .setSmallIcon(R.drawable.ic_licorne)
+            .setColor(getColor(R.color.licorne))
+            .setContentTitle(a?.nom ?: getString(R.string.reveil_radio))
+            .setContentText(texte)
+            .setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM)
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setTimeoutAfter(DUREE_BRACELET_MS)
+            .setGroup(GROUPE_BRACELET)
+            // Les boutons, relayés au bracelet par son application : arrêter ou reporter depuis le poignet, les mêmes
+            // commandes que ceux de la sonnerie (mêmes codes, mêmes intentions : les mêmes PendingIntent). Le Band 10
+            // ne les montre pas, ni deux ni un seul (essais du 2026-12-30) ; d'autres bracelets et montres les montrent.
+            .addAction(0, getString(R.string.reveil_arreter), commandeDuReveil(7, ACTION_ARRETER))
+            .addAction(0, getString(R.string.reveil_plus_dix), commandeDuReveil(9, ACTION_REPORTER, 10))
+            .build()
+        relances++
+        try {
+            // Essai : la même notification, mise à jour, pour que le bracelet la garde ouverte avec ses boutons.
+            gestionnaire.notify(ID_NOTIFICATION_BRACELET, notification)
+        } catch (e: Exception) {
+            Log.w(Fichiers.JOURNAL, "alarme : notification du bracelet refusée : ${e.message}")
+        }
     }
 
     /**
@@ -788,7 +878,12 @@ class ServiceLecture : MediaLibraryService() {
 
     private fun cacherLEcran() {
         ecranVoulu = false
-        getSystemService(android.app.NotificationManager::class.java)?.cancel(ID_NOTIFICATION_SONNERIE)
+        main.removeCallbacks(relancerLeBracelet)
+        getSystemService(android.app.NotificationManager::class.java)?.apply {
+            cancel(ID_NOTIFICATION_SONNERIE)
+            cancel(ID_NOTIFICATION_BRACELET)
+            cancel(ID_NOTIFICATION_BRACELET_BIS)
+        }
     }
 
     /** Ce que montre l'écran du réveil : la station et son titre, ou le nom de l'alarme sur une sonnerie. */
@@ -873,7 +968,7 @@ class ServiceLecture : MediaLibraryService() {
         if (a == null) return
         val report = Reveil.Alarme(
             id = Reveil.nouvelId(this), genre = Reveil.Genre.COMPTE, nom = null, minutes = minutes,
-            son = a.son, progressif = a.progressif, actif = true, fin = fin, secours = a.secours,
+            son = a.son, progressif = a.progressif, actif = true, fin = fin, secours = a.secours, bracelet = a.bracelet,
         )
         Log.i(Fichiers.JOURNAL, "alarme : reportée de $minutes min")
         if (Reveil.garder(this, report) != null) {
@@ -1454,9 +1549,21 @@ private const val CANAL_REVEIL = "reveil"
 private const val PAUSES_IGNOREES_MAX = 5
 
 /** Le canal de l'alarme qui sonne, celle qui allume l'écran. */
-private const val CANAL_SONNERIE = "sonnerie"
+internal const val CANAL_SONNERIE = "sonnerie"
 
 private const val ID_NOTIFICATION_SONNERIE = 2001
+
+/** Le canal de la notification courte de la sonnerie, pour un bracelet ou une montre. */
+private const val CANAL_BRACELET = "alarme_bracelet"
+
+private const val ID_NOTIFICATION_BRACELET = 2002
+private const val ID_NOTIFICATION_BRACELET_BIS = 2003
+
+/** La notification du bracelet repart toutes les trois secondes tant que ça sonne. */
+private const val RELANCE_BRACELET_MS = 3_000L
+
+/** La notification du bracelet s'efface d'elle-même au bout de dix minutes, la durée de la sonnerie par-dessus une écoute. */
+private const val DUREE_BRACELET_MS = 10 * 60_000L
 
 /** La sonnerie par-dessus une écoute s'arrête d'elle-même au bout de dix minutes. */
 private const val DUREE_CLOCHE_MS = 10 * 60_000L

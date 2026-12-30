@@ -457,6 +457,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.retirerSelection -> { retirerLaSelection(); true }
                 R.id.toutSelectionner -> { toutSelectionner(); true }
                 R.id.sauvegarde -> { montrerLaSauvegarde(); true }
+                R.id.autorisations -> { montrerLesAutorisations(); true }
                 R.id.invitation -> { montrerLInvitation(); true }
                 R.id.miseAJour -> { verifierLaMiseAJour(aLaMain = true); true }
                 R.id.aPropos -> { montrerLAPropos(); true }
@@ -577,7 +578,14 @@ class MainActivity : AppCompatActivity() {
         org.unicornradio.app.enregistrement.Enregistrements.toutProgrammer(this)
         // Un enregistrement qui commence ou finit : le point rouge de la ligne du lecteur suit.
         org.unicornradio.app.enregistrement.ServiceEnregistrement.surChangement = { rafraichirLecture() }
-        if (!avertirDuDemarrage()) avertirDuPleinEcran()
+        if (autorisationsAuRetour) {
+            // De retour d'un réglage ouvert depuis « Autorisations » : la liste revient, ses états relus.
+            autorisationsAuRetour = false
+            retourDuReglage = false
+            montrerLesAutorisations(fermerLesAutorisations)
+        } else if (!avertirDuDemarrage()) {
+            avertirDuPleinEcran()
+        }
         rafraichirLeSon()
         val jeton = SessionToken(this, ComponentName(this, ServiceLecture::class.java))
         controleurFutur = MediaController.Builder(this, jeton).buildAsync().also { futur ->
@@ -1878,7 +1886,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val compte = genre == org.unicornradio.app.lecture.Reveil.Genre.COMPTE
-        demanderLePleinEcran()
         fenetreDeLignes(getString(if (compte) R.string.comptes_titre else R.string.reveils_titre), chaqueSeconde = compte, fermer = {}) {
             // Une mise à jour d'Android peut retirer l'autorisation en silence : on le dit, tant qu'elle manque.
             val avertissement = if (pleinEcranRefuse()) {
@@ -1936,23 +1943,112 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ---- Les autorisations du réveil, du compte à rebours et des notifications (083) ----
+
+    /** Vrai le temps d'un réglage ouvert depuis « Autorisations » : au retour, la liste revient. */
+    private var autorisationsAuRetour = false
+
+    /** Ce que fait « Fermer » de la liste des autorisations : rien, ou revenir aux alarmes après la première. */
+    private var fermerLesAutorisations: () -> Unit = {}
+
     /**
-     * Depuis Android 14, allumer l'écran à l'heure du réveil se permet. Une
-     * application installée à la main ne l'a pas toujours : on l'explique,
-     * une fois, avec le chemin du réglage. Sans, une notification porte les
-     * mêmes boutons.
+     * Une ligne par autorisation dont le réveil, le compte à rebours et les
+     * notifications ont besoin, avec son état quand Android le laisse lire,
+     * « à vérifier » sinon ; un appui ouvre le bon réglage, et la liste
+     * revient au retour, relue. Ouverte d'elle-même après la première alarme
+     * programmée depuis l'installation, puis par Configuration ›
+     * Autorisations. Remplace la fenêtre du plein écran qui s'ouvrait seule.
      */
-    private fun demanderLePleinEcran() {
-        if (!pleinEcranRefuse()) return
-        val p = getSharedPreferences("reveil", MODE_PRIVATE)
-        if (p.getBoolean("plein_ecran_demande", false)) return
-        p.edit().putBoolean("plein_ecran_demande", true).apply()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.plein_ecran_titre)
-            .setMessage(R.string.plein_ecran_explication)
-            .setPositiveButton(R.string.plein_ecran_autoriser) { _, _ -> ouvrirLeReglageDuPleinEcran() }
-            .setNegativeButton(R.string.pas_maintenant, null)
-            .show()
+    private fun montrerLesAutorisations(fermer: () -> Unit = {}) {
+        fermerLesAutorisations = fermer
+        fun ouvrir(reglage: () -> Unit): () -> Unit = {
+            autorisationsAuRetour = true
+            retourDuReglage = true
+            reglage()
+        }
+        fun etat(ok: Boolean?) = getString(
+            when (ok) {
+                true -> R.string.autorisation_ok
+                false -> R.string.autorisation_manque
+                null -> R.string.autorisation_a_verifier
+            },
+        )
+        fenetreDeLignes(getString(R.string.autorisations_titre), chaqueSeconde = false, fermer = { fermerLesAutorisations() }) {
+            val lignes = ArrayList<Ligne>()
+            lignes += Ligne(getString(R.string.autorisations_intro))
+            val notifications = androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+            lignes += Ligne(getString(R.string.autorisation_notifications), etat(notifications), surAppui = ouvrir { ouvrirLesNotifications(null) })
+            val canal = getSystemService(android.app.NotificationManager::class.java)
+                ?.getNotificationChannel(org.unicornradio.app.lecture.CANAL_SONNERIE)
+            // Pas encore créé (il l'est à la première sonnerie) : il le sera ouvert.
+            val canalOuvert = canal == null || canal.importance != android.app.NotificationManager.IMPORTANCE_NONE
+            lignes += Ligne(
+                getString(R.string.autorisation_canal_sonnerie), etat(notifications && canalOuvert),
+                surAppui = ouvrir { ouvrirLesNotifications(canal?.id) },
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                lignes += Ligne(
+                    getString(R.string.autorisation_alarmes_exactes), etat(reveil.peutProgrammer(this)),
+                    surAppui = ouvrir { ouvrirLeReglage(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM) },
+                )
+            }
+            if (Build.VERSION.SDK_INT >= 34) {
+                lignes += Ligne(getString(R.string.autorisation_plein_ecran), etat(!pleinEcranRefuse()), surAppui = ouvrir { ouvrirLeReglageDuPleinEcran() })
+            }
+            val batterie = getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName)
+            lignes += Ligne(
+                getString(R.string.autorisation_batterie), etat(batterie),
+                surAppui = ouvrir { ouvrirLeReglage(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS) },
+            )
+            if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) {
+                lignes += Ligne(getString(R.string.autorisation_demarrage), etat(null), surAppui = ouvrir { ouvrirLeDemarrageAutomatique() })
+                lignes += Ligne(getString(R.string.autorisation_xiaomi), getString(R.string.autorisation_xiaomi_detail), surAppui = ouvrir { ouvrirLesAutorisationsXiaomi() })
+            }
+            lignes
+        }
+    }
+
+    /** Les notifications de l'application, ou celles d'un de ses canaux. */
+    private fun ouvrirLesNotifications(canal: String?) {
+        val intention = if (canal != null) {
+            Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, canal)
+        } else {
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        }.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+        try {
+            startActivity(intention)
+        } catch (e: Exception) {
+            Log.w(Fichiers.JOURNAL, "autorisations : réglage des notifications introuvable : ${e.message}")
+            ouvrirLeReglage(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        }
+    }
+
+    /** Un réglage d'Android pour l'application, ou à défaut sa page dans les paramètres. */
+    private fun ouvrirLeReglage(action: String) {
+        try {
+            startActivity(Intent(action, Uri.parse("package:$packageName")))
+        } catch (e: Exception) {
+            Log.w(Fichiers.JOURNAL, "autorisations : réglage $action introuvable : ${e.message}")
+            try {
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            } catch (e2: Exception) {
+                Log.w(Fichiers.JOURNAL, "autorisations : page de l'application introuvable : ${e2.message}")
+            }
+        }
+    }
+
+    /** Les autres autorisations de Xiaomi (fenêtres en arrière-plan, écran de verrouillage), ou la page de l'application. */
+    private fun ouvrirLesAutorisationsXiaomi() {
+        val xiaomi = Intent("miui.intent.action.APP_PERM_EDITOR")
+            .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+            .putExtra("extra_pkgname", packageName)
+        try {
+            startActivity(xiaomi)
+        } catch (e: Exception) {
+            Log.w(Fichiers.JOURNAL, "autorisations : page Xiaomi introuvable : ${e.message}")
+            ouvrirLeReglage(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        }
     }
 
     /** Android 14 et après : l'écran ne s'allumera pas à l'heure du réveil. */
@@ -2083,7 +2179,14 @@ class MainActivity : AppCompatActivity() {
                     val pret = a.copy(id = reveil.nouvelId(this), son = son, actif = false)
                     reveil.garder(this, pret)
                     direLaProgrammation(pret, reveil.basculer(this, pret.id, true))
-                    montrerLesAlarmes(genre)
+                    // La première alarme depuis l'installation : tout ce dont elle a besoin, en une liste.
+                    val p = getSharedPreferences("reveil", MODE_PRIVATE)
+                    if (!p.getBoolean("autorisations_proposees", false)) {
+                        p.edit().putBoolean("autorisations_proposees", true).apply()
+                        montrerLesAutorisations { montrerLesAlarmes(genre) }
+                    } else {
+                        montrerLesAlarmes(genre)
+                    }
                 }
             }
             if (compte) {
@@ -2172,6 +2275,12 @@ class MainActivity : AppCompatActivity() {
                 detail = getString(if (a.progressif) R.string.ligne_progressif_oui else R.string.ligne_progressif_non),
                 coche = a.progressif,
                 surBascule = { oui -> reveil.alarme(this, id)?.let { reveil.garder(this, it.copy(progressif = oui)) } },
+            )
+            lignes += Ligne(
+                titre = getString(R.string.ligne_bracelet),
+                detail = getString(if (a.bracelet) R.string.ligne_bracelet_oui else R.string.ligne_bracelet_non),
+                coche = a.bracelet,
+                surBascule = { oui -> reveil.alarme(this, id)?.let { reveil.garder(this, it.copy(bracelet = oui)) } },
             )
             lignes += Ligne(getString(R.string.alarme_supprimer), surAppui = {
                 reveil.supprimer(this, id)

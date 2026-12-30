@@ -110,6 +110,9 @@
                 android:id="@+id/serveur"
                 android:title="@string/serveur_menu" />
             <item
+                android:id="@+id/autorisations"
+                android:title="@string/autorisations_menu" />
+            <item
                 android:id="@+id/sauvegarde"
                 android:title="@string/sauvegarde_automatique" />
             <item

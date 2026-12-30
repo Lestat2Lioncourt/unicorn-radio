@@ -190,13 +190,27 @@
     <string name="annonce_reveil_detail">%1$s · %2$s</string>
     <string name="annonce_sauter">Ne pas sonner cette fois</string>
     <string name="sonnerie_canal">Alarme qui sonne</string>
+    <string name="bracelet_canal">Alarme, pour le bracelet</string>
+    <!-- Les autorisations du réveil (083) -->
+    <string name="autorisations_menu">Autorisations…</string>
+    <string name="autorisations_titre">Autorisations</string>
+    <string name="autorisations_intro">Ce dont le réveil, le compte à rebours et les notifications ont besoin. Touchez une ligne pour ouvrir son réglage.</string>
+    <string name="autorisation_notifications">Notifications</string>
+    <string name="autorisation_canal_sonnerie">Notification de l\'alarme qui sonne</string>
+    <string name="autorisation_alarmes_exactes">Alarmes à l\'heure exacte</string>
+    <string name="autorisation_plein_ecran">Plein écran au réveil</string>
+    <string name="autorisation_batterie">Batterie sans restriction (conseillé)</string>
+    <string name="autorisation_demarrage">Démarrage automatique</string>
+    <string name="autorisation_xiaomi">Pop-up en arrière-plan, écran de verrouillage</string>
+    <string name="autorisation_xiaomi_detail">Dans les autres autorisations : illisibles par l\'application, touchez pour vérifier</string>
+    <string name="autorisation_ok">✓ Accordée</string>
+    <string name="autorisation_manque">⚠ Manquante : touchez pour l\'ouvrir</string>
+    <string name="autorisation_a_verifier">Illisible par l\'application : touchez pour vérifier</string>
     <string name="reveil_ecouter">Écouter</string>
     <string name="reveil_arreter">Arrêter</string>
     <string name="reveil_plus_une">+1 min</string>
     <string name="reveil_plus_dix">+10 min</string>
     <string name="reveil_reporte">Le réveil sonnera de nouveau à %1$s</string>
-    <string name="plein_ecran_titre">Allumer l\'écran au réveil</string>
-    <string name="plein_ecran_explication">Pour allumer l\'écran quand une alarme sonne, avec Arrêter, +1 min et +10 min, Android doit autoriser Unicorn-Radio à s\'afficher en plein écran. Sans cela, une notification porte les mêmes boutons.</string>
     <string name="plein_ecran_autoriser">Autoriser…</string>
     <string name="plein_ecran_retire">⚠ L\'écran ne s\'allumera pas au réveil</string>
     <string name="plein_ecran_retire_detail">Android a retiré l\'autorisation. Toucher pour la redonner.</string>
@@ -217,6 +231,9 @@
     <string name="secours_titre">Radio de secours si la station ne joue pas</string>
     <string name="ligne_progressif_oui">Le son monte du silence au plein en une minute</string>
     <string name="ligne_progressif_non">Le son part au plein volume du réveil</string>
+    <string name="ligne_bracelet">Bracelet</string>
+    <string name="ligne_bracelet_oui">Prévient un bracelet ou une montre pendant la sonnerie</string>
+    <string name="ligne_bracelet_non">Pas d\'alerte sur un bracelet ou une montre</string>
     <string name="son_titre">Le son</string>
     <string name="sonnerie">Sonnerie</string>
     <string name="sonnerie_du_telephone">Sonnerie du téléphone…</string>
@@ -503,6 +520,7 @@
     <string name="arreter_l_enregistrement">Arrêter l\'enregistrement</string>
     <string name="enregistrement_commence">Enregistrement de « %s » commencé, 4 h au plus.</string>
     <string name="enregistrement_canal">Enregistrements</string>
+    <string name="enregistrement_fin_canal">Enregistrement terminé</string>
     <string name="enregistrement_en_cours_titre">Enregistrement en cours</string>
     <string name="enregistrement_en_cours_texte">%1$s · depuis %2$s · jusqu\'à %3$s</string>
     <string name="enregistrement_arreter">Arrêter</string>

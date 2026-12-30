@@ -57,6 +57,7 @@ class ServiceEnregistrement : Service() {
         private const val MINUTES = "minutes"
         private const val UUID = "uuid"
         private const val CANAL = "enregistrements"
+        private const val CANAL_FIN = "enregistrement_fin"
         private const val NOTIF_EN_COURS = 4201
 
         private const val ESSAI_MS = 5_000L
@@ -313,15 +314,33 @@ class ServiceEnregistrement : Service() {
         )
     }
 
+    /**
+     * Le canal de la fin, à part de celui de l'enregistrement en cours :
+     * d'importance normale, pour qu'un bracelet ou une montre la reçoive
+     * (une notification d'importance basse passe pour silencieuse), mais
+     * sans son ni vibration, une programmation pouvant finir la nuit.
+     */
+    private fun canalDeLaFin() {
+        val gestionnaire = getSystemService(NotificationManager::class.java)
+        if (gestionnaire.getNotificationChannel(CANAL_FIN) == null) {
+            gestionnaire.createNotificationChannel(
+                NotificationChannel(CANAL_FIN, getString(R.string.enregistrement_fin_canal), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                },
+            )
+        }
+    }
+
     /** La fin : terminé, avec ses coupures ou interrompu ; ou pourquoi rien n'a pu être enregistré. */
     private fun annoncerLaFin(f: Enregistrements.Fiche) {
-        canal()
+        canalDeLaFin()
         val (titre, texte) = if (f.erreur != null || f.octets == 0L) {
             getString(R.string.enregistrement_echoue, f.station) to texteDeLErreur(this, f.erreur)
         } else {
             getString(R.string.enregistrement_termine, f.station) to (avertissement(this, f) ?: dureeTexte(f.fin - f.debut))
         }
-        val n = NotificationCompat.Builder(this, CANAL)
+        val n = NotificationCompat.Builder(this, CANAL_FIN)
             .setSmallIcon(R.drawable.ic_licorne)
             .setContentTitle(titre)
             .setContentText(texte)

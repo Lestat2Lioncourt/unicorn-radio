@@ -192,13 +192,27 @@
     <string name="annonce_reveil_detail">%1$s · %2$s</string>
     <string name="annonce_sauter">Skip this time</string>
     <string name="sonnerie_canal">Ringing alarm</string>
+    <string name="bracelet_canal">Alarm, for the wristband</string>
+    <!-- Les autorisations du réveil (083) -->
+    <string name="autorisations_menu">Permissions…</string>
+    <string name="autorisations_titre">Permissions</string>
+    <string name="autorisations_intro">What alarms, countdowns and notifications need. Tap a line to open its setting.</string>
+    <string name="autorisation_notifications">Notifications</string>
+    <string name="autorisation_canal_sonnerie">Ringing alarm notification</string>
+    <string name="autorisation_alarmes_exactes">Alarms at the exact time</string>
+    <string name="autorisation_plein_ecran">Full screen when the alarm rings</string>
+    <string name="autorisation_batterie">Unrestricted battery (recommended)</string>
+    <string name="autorisation_demarrage">Autostart</string>
+    <string name="autorisation_xiaomi">Background pop-ups, lock screen</string>
+    <string name="autorisation_xiaomi_detail">In the other permissions: the app can\'t read them, tap to check</string>
+    <string name="autorisation_ok">✓ Granted</string>
+    <string name="autorisation_manque">⚠ Missing: tap to open</string>
+    <string name="autorisation_a_verifier">The app can\'t read it: tap to check</string>
     <string name="reveil_ecouter">Listen</string>
     <string name="reveil_arreter">Stop</string>
     <string name="reveil_plus_une">+1 min</string>
     <string name="reveil_plus_dix">+10 min</string>
     <string name="reveil_reporte">The alarm will ring again at %1$s</string>
-    <string name="plein_ecran_titre">Turn the screen on for alarms</string>
-    <string name="plein_ecran_explication">To turn the screen on when an alarm rings, with Stop, +1 min and +10 min, Android must allow Unicorn-Radio to show full screen. Without it, a notification carries the same buttons.</string>
     <string name="plein_ecran_autoriser">Allow…</string>
     <string name="plein_ecran_retire">⚠ The screen won\'t light up when the alarm rings</string>
     <string name="plein_ecran_retire_detail">Android has withdrawn the permission. Tap to grant it again.</string>
@@ -219,6 +233,9 @@
     <string name="secours_titre">Backup radio if the station does not play</string>
     <string name="ligne_progressif_oui">The sound rises from silence to full in one minute</string>
     <string name="ligne_progressif_non">The sound starts at full alarm volume</string>
+    <string name="ligne_bracelet">Wristband</string>
+    <string name="ligne_bracelet_oui">Alerts a wristband or watch while it rings</string>
+    <string name="ligne_bracelet_non">No alert on a wristband or watch</string>
     <string name="son_titre">Sound</string>
     <string name="sonnerie">Ringtone</string>
     <string name="sonnerie_du_telephone">Phone ringtone…</string>
@@ -508,6 +525,7 @@
     <string name="arreter_l_enregistrement">Stop recording</string>
     <string name="enregistrement_commence">Recording “%s”, 4 h at most.</string>
     <string name="enregistrement_canal">Recordings</string>
+    <string name="enregistrement_fin_canal">Recording finished</string>
     <string name="enregistrement_en_cours_titre">Recording</string>
     <string name="enregistrement_en_cours_texte">%1$s · since %2$s · until %3$s</string>
     <string name="enregistrement_arreter">Stop</string>

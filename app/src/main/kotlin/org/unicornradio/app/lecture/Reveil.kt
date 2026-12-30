@@ -87,6 +87,8 @@ object Reveil {
         val secours: Station? = null,
         /** Un jour férié : comme d'habitude, pas de sonnerie, ou sonner aussi. */
         val siFerie: SiFerie = SiFerie.HABITUDE,
+        /** Prévenir un bracelet ou une montre quand il sonne (082). */
+        val bracelet: Boolean = true,
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("reveil", Context.MODE_PRIVATE)
@@ -337,7 +339,7 @@ object Reveil {
         .put("heure", a.heure).put("minute", a.minute).put("jours", JSONArray(a.jours.sorted()))
         .put("si_ferie", a.siFerie.name)
         .put("minutes", a.minutes).put("son", versJson(a.son))
-        .put("progressif", a.progressif).put("actif", a.actif).put("fin", a.fin).put("saute", a.saute)
+        .put("progressif", a.progressif).put("bracelet", a.bracelet).put("actif", a.actif).put("fin", a.fin).put("saute", a.saute)
         .put("secours", a.secours?.let { versJson(it) } ?: JSONObject.NULL)
 
     /** L'alarme lue depuis son texte (l'intention du service). */
@@ -359,7 +361,7 @@ object Reveil {
             nom = if (o.isNull("nom")) null else o.optString("nom").ifBlank { null },
             heure = o.optInt("heure", 7), minute = o.optInt("minute"), jours = semaine, siFerie = siFerie,
             minutes = o.optInt("minutes", 20).coerceAtLeast(1), son = son,
-            progressif = o.optBoolean("progressif", true), actif = o.optBoolean("actif"), fin = o.optLong("fin"),
+            progressif = o.optBoolean("progressif", true), bracelet = o.optBoolean("bracelet", true), actif = o.optBoolean("actif"), fin = o.optLong("fin"),
             saute = o.optLong("saute"),
             secours = o.optJSONObject("secours")?.let(::stationDe),
         )

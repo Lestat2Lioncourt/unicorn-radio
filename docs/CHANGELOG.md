@@ -3,6 +3,25 @@
 Une entrée par chantier, la plus récente en tête. Le détail de chacun est
 dans `correctifs/`.
 
+## 2026-12-30 — 083 · Les autorisations
+
+Une seule liste « Autorisations », ouverte après la première alarme
+programmée depuis l'installation, puis par Configuration : notifications,
+notification de l'alarme qui sonne, alarmes exactes, plein écran,
+batterie, et sur Xiaomi le démarrage automatique et les autres
+autorisations. Chaque ligne dit son état quand il se lit, un appui ouvre
+le réglage, la liste revient au retour.
+
+## 2026-12-30 — 082 · Le bracelet
+
+Le réveil qui sonne, la fin d'un compte à rebours et la fin d'un
+enregistrement arrivent sur un bracelet ou une montre : une notification
+courte, non permanente, relancée toutes les trois secondes pendant dix
+minutes au plus, en plus de celle de la sonnerie, qui ne change pas ; un
+interrupteur « Bracelet » par réveil et compte à rebours ; la fin d'un
+enregistrement sur un canal d'importance normale. Sans son ajouté sur le
+téléphone.
+
 ## 2026-12-28 — 081 · La sonnerie, téléphone en main
 
 Un réveil ou un compte à rebours qui sonne pendant qu'on tient le
