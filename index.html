@@ -334,6 +334,18 @@
     display: block; width: 100%; height: auto; min-height: 80px; margin-top: 10px;
     border-radius: 12px; border: 1px solid var(--trait); background: var(--surface);
   }
+
+  /* Une capture en grand, d'un clic. */
+  figure img, ol.etapes img { cursor: zoom-in; }
+  dialog#loupe {
+    border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh;
+    cursor: zoom-out;
+  }
+  dialog#loupe::backdrop { background: rgba(20, 18, 24, .82); backdrop-filter: blur(4px); }
+  dialog#loupe img {
+    display: block; max-width: 96vw; max-height: 92vh; width: auto; height: auto;
+    border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  }
 </style>
 <script>
   // La langue : celle choisie avant, sinon celle du navigateur.
@@ -381,6 +393,10 @@
     </a>
   </div>
 </div>
+
+<dialog id="loupe" aria-label="Capture">
+  <img alt="">
+</dialog>
 
 <dialog id="qrcode">
   <img src="qrcode.svg" alt="QR code">
@@ -953,6 +969,17 @@
 </footer>
 
 <script>
+  // Un clic sur une capture l'ouvre en grand ; un clic, ou Échap, la referme.
+  var loupe = document.getElementById("loupe");
+  document.querySelectorAll("figure img, ol.etapes img").forEach(function (img) {
+    img.addEventListener("click", function () {
+      if (!img.naturalWidth) return;
+      loupe.querySelector("img").src = img.src;
+      loupe.querySelector("img").alt = img.alt;
+      loupe.showModal();
+    });
+  });
+  loupe.addEventListener("click", function () { loupe.close(); });
   var qr = document.getElementById("qrcode");
   document.getElementById("ouvrirQr").addEventListener("click", function (e) {
     e.preventDefault(); qr.showModal();
