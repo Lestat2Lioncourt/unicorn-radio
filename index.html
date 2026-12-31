@@ -342,7 +342,7 @@
     cursor: zoom-out;
   }
   dialog#loupe::backdrop { background: rgba(20, 18, 24, .82); backdrop-filter: blur(4px); }
-  dialog#loupe img {
+  dialog#loupe .loupe-cadre > img:not(.empreinte) {
     display: block; max-width: 96vw; max-height: 92vh; width: auto; height: auto;
     border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
   }
@@ -350,6 +350,18 @@
   ol.etapes .suite { display: flex; flex-direction: column; gap: 8px; }
   ol.etapes .suite img { margin-top: 0; }
   ol.etapes .suite img:first-child, ol.etapes .suite img:nth-child(2) { margin-top: 10px; }
+
+  /* L'empreinte : où poser le doigt, par-dessus la capture. */
+  .doigt { position: relative; display: block; }
+  .doigt > img.empreinte, .loupe-cadre > img.empreinte {
+    position: absolute; width: 18%; min-width: 26px; height: auto; aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    opacity: .4;
+    pointer-events: none; border: 0 !important; background: none !important;
+    box-shadow: none !important; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5));
+  }
+  .loupe-cadre { position: relative; display: inline-block; }
 </style>
 <script>
   // La langue : celle choisie avant, sinon celle du navigateur.
@@ -399,7 +411,7 @@
 </div>
 
 <dialog id="loupe" aria-label="Capture">
-  <img alt="">
+  <span class="loupe-cadre"><img alt=""></span>
 </dialog>
 
 <dialog id="qrcode">
@@ -434,8 +446,8 @@
       <h3 lang="fr">Installer</h3><h3 lang="en">Install</h3>
       <p lang="fr">Téléchargez <a href="https://github.com/Lestat2Lioncourt/unicorn-radio/releases/latest/download/unicorn-radio.apk">l'APK</a>, ouvrez-le sur le téléphone et autorisez l'installation quand Android le demande. Les mises à jour sont ensuite proposées dans l'application. Pas encore disponible sur le Play Store.</p>
       <p lang="en">Download <a href="https://github.com/Lestat2Lioncourt/unicorn-radio/releases/latest/download/unicorn-radio.apk">the APK</a>, open it on the phone and allow the installation when Android asks. Updates are then offered inside the app. Not yet available on the Play Store.</p>
-      <img lang="fr" src="images/00-welcome-fr.png" alt="00-welcome-fr.png">
-      <img lang="en" src="images/00-welcome-en.png" alt="00-welcome-en.png">
+      <img lang="fr" src="images/00-welcome-fr.png" data-doigt="60.9,5.7;50.3,75.1" alt="00-welcome-fr.png">
+      <img lang="en" src="images/00-welcome-en.png" data-doigt="60.7,5.8;50.1,74.8" alt="00-welcome-en.png">
     </li>
     <li class="etape">
       <span class="numero">2</span>
@@ -444,8 +456,8 @@
       <p lang="fr">Astuce : cherchez le nom d'un réseau de radios, comme Radio Caprice, et vous aurez d'un coup plus de 150 chaînes, une par genre musical.</p>
       <p lang="en">Tap the magnifier, then type a name, or pick a country, a style or a language.</p>
       <p lang="en">Tip: search for the name of a radio network, such as Radio Caprice, and you get more than 150 channels at once, one per music genre.</p>
-      <img lang="fr" src="images/02-recherche-fr.png" alt="02-recherche-fr.png">
-      <img lang="en" src="images/02-recherche-en.png" alt="02-recherche-en.png">
+      <img lang="fr" src="images/02-recherche-fr.png" data-doigt="60.6,5.7" alt="02-recherche-fr.png">
+      <img lang="en" src="images/02-recherche-en.png" data-doigt="60.6,5.7" alt="02-recherche-en.png">
     </li>
     <li class="etape">
       <span class="numero">3</span>
@@ -457,16 +469,16 @@
     </li>
     <li class="etape">
       <span class="numero">4</span>
-      <h3 lang="fr">La garder</h3><h3 lang="en">Keep it</h3>
+      <h3 lang="fr">La ranger</h3><h3 lang="en">File it</h3>
       <p lang="fr">Cliquez sur l'étoile pour la mettre dans « Mes favoris ». Un appui long sur la station, puis « Ranger dans… », la range dans un dossier, nouveau ou existant.</p>
       <p lang="en">Tap the star to put it in “My favourites”. A long press on the station, then “File under…”, puts it in a folder, new or existing.</p>
       <div class="suite">
-        <img lang="fr" src="images/04-menu-station-fr.png" alt="04-menu-station-fr.png">
-        <img lang="en" src="images/04-menu-station-en.png" alt="04-menu-station-en.png">
-        <img lang="fr" src="images/02c-recherche-fr.png" alt="02c-recherche-fr.png">
-        <img lang="en" src="images/02c-recherche-en.png" alt="02c-recherche-en.png">
-        <img lang="fr" src="images/02d-recherche-fr.png" alt="02d-recherche-fr.png">
-        <img lang="en" src="images/02d-recherche-en.png" alt="02d-recherche-en.png">
+        <img lang="fr" src="images/04-menu-station-fr.png" data-doigt="22,51" alt="04-menu-station-fr.png">
+        <img lang="en" src="images/04-menu-station-en.png" data-doigt="22,51" alt="04-menu-station-en.png">
+        <img lang="fr" src="images/02c-recherche-fr.png" data-doigt="34,49" alt="02c-recherche-fr.png">
+        <img lang="en" src="images/02c-recherche-en.png" data-doigt="34,49" alt="02c-recherche-en.png">
+        <img lang="fr" src="images/02d-recherche-fr.png" data-doigt="81.5,77" alt="02d-recherche-fr.png">
+        <img lang="en" src="images/02d-recherche-en.png" data-doigt="81.5,77" alt="02d-recherche-en.png">
       </div>
     </li>
     <li class="etape">
@@ -514,14 +526,14 @@
 
   <div class="captures">
     <figure>
-      <img lang="fr" src="images/00-welcome-fr.png" alt="00-welcome-fr.png">
-      <img lang="en" src="images/00-welcome-en.png" alt="00-welcome-en.png">
-      <figcaption><span lang="fr">Au premier lancement</span><span lang="en">On first launch</span></figcaption>
+      <img lang="fr" src="images/04b-menu-folder-fr.png" alt="04b-menu-folder-fr.png">
+      <img lang="en" src="images/04b-menu-folder-en.png" alt="04b-menu-folder-en.png">
+      <figcaption><span lang="fr">L'accueil, avec un dossier</span><span lang="en">Home, with a folder</span></figcaption>
     </figure>
     <figure>
-      <img lang="fr" src="images/01-accueil-fr.png" alt="01-accueil-fr.png">
-      <img lang="en" src="images/01-accueil-en.png" alt="01-accueil-en.png">
-      <figcaption><span lang="fr">Mes favoris, une station en écoute</span><span lang="en">My favourites, a station playing</span></figcaption>
+      <img lang="fr" src="images/04c-folder-content-fr.png" alt="04c-folder-content-fr.png">
+      <img lang="en" src="images/04c-folder-content-en.png" alt="04c-folder-content-en.png">
+      <figcaption><span lang="fr">Le contenu d'un dossier</span><span lang="en">Inside a folder</span></figcaption>
     </figure>
     <figure>
       <img lang="fr" src="images/02-recherche-fr.png" alt="02-recherche-fr.png">
@@ -529,9 +541,9 @@
       <figcaption><span lang="fr">La recherche dans l'annuaire</span><span lang="en">Searching the directory</span></figcaption>
     </figure>
     <figure>
-      <img lang="fr" src="images/03-dossiers-fr.png" alt="03-dossiers-fr.png">
-      <img lang="en" src="images/03-dossiers-en.png" alt="03-dossiers-en.png">
-      <figcaption><span lang="fr">Les dossiers</span><span lang="en">Folders</span></figcaption>
+      <img lang="fr" src="images/01-accueil-fr.png" alt="01-accueil-fr.png">
+      <img lang="en" src="images/01-accueil-en.png" alt="01-accueil-en.png">
+      <figcaption><span lang="fr">Une station en écoute</span><span lang="en">A station playing</span></figcaption>
     </figure>
   </div>
 
@@ -981,13 +993,44 @@
 </footer>
 
 <script>
+  // L'empreinte : posée sur chaque capture qui porte data-doigt="x,y" (en %).
+  // Plusieurs endroits possibles, séparés par « ; ».
+  function poserLEmpreinte(cadre, xy) {
+    xy.split(";").forEach(function (p) {
+      var v = p.split(","), e = document.createElement("img");
+      e.className = "empreinte"; e.src = "empreinte.png"; e.alt = "";
+      e.style.left = v[0] + "%"; e.style.top = v[1] + "%";
+      cadre.appendChild(e);
+    });
+  }
+  document.querySelectorAll("img[data-doigt]").forEach(function (img) {
+    var cadre = document.createElement("span");
+    cadre.className = "doigt"; cadre.setAttribute("lang", img.getAttribute("lang"));
+    img.parentNode.insertBefore(cadre, img); cadre.appendChild(img);
+    poserLEmpreinte(cadre, img.dataset.doigt);
+  });
+  // Une capture absente dans une langue : celle de l'autre langue à la place,
+  // pour n'avoir à déposer qu'un fichier quand l'écran est le même.
+  document.querySelectorAll('img[lang][src^="images/"]').forEach(function (img) {
+    function repli() {
+      if (img.dataset.repli) return;
+      img.dataset.repli = "1";
+      var autre = img.getAttribute("src").replace(/-(fr|en)\.png$/, function (m, l) { return l === "fr" ? "-en.png" : "-fr.png"; });
+      if (autre !== img.getAttribute("src")) img.src = autre;
+    }
+    img.addEventListener("error", repli);
+    if (img.complete && img.naturalWidth === 0) repli();
+  });
   // Un clic sur une capture l'ouvre en grand ; un clic, ou Échap, la referme.
   var loupe = document.getElementById("loupe");
   document.querySelectorAll("figure img, ol.etapes img").forEach(function (img) {
     img.addEventListener("click", function () {
       if (!img.naturalWidth) return;
-      loupe.querySelector("img").src = img.src;
-      loupe.querySelector("img").alt = img.alt;
+      var cadre = loupe.querySelector(".loupe-cadre");
+      cadre.querySelectorAll(".empreinte").forEach(function (e) { e.remove(); });
+      cadre.querySelector("img").src = img.src;
+      cadre.querySelector("img").alt = img.alt;
+      if (img.dataset.doigt) poserLEmpreinte(cadre, img.dataset.doigt);
       loupe.showModal();
     });
   });
