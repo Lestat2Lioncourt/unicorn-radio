@@ -311,10 +311,35 @@
   #enHaut:hover { transform: translateY(-2px); }
 
   .entete p.installer { font-size: 14px; opacity: .85; max-width: 560px; margin: 22px auto 0; }
+
+  /* La prise en main : des étapes numérotées, côte à côte. */
+  #prise-en-main { --icone: "🚀"; }
+  ol.etapes {
+    list-style: none; padding: 0; margin: 8px 0 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px;
+  }
+  ol.etapes li.etape {
+    padding: 18px 16px 16px; margin: 0; border-radius: 18px;
+    background: var(--lilas); position: relative;
+  }
+  ol.etapes li.etape::before { display: none; }
+  ol.etapes .numero {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    color: #fff; font-weight: 800; background: linear-gradient(135deg, #0735d2, #3d5afe);
+    box-shadow: 0 4px 10px rgba(7, 53, 210, .3);
+  }
+  ol.etapes h3 { margin: 10px 0 6px; font-size: 18px; }
+  ol.etapes p { font-size: 15px; }
+  ol.etapes img {
+    display: block; width: 100%; height: auto; min-height: 80px; margin-top: 10px;
+    border-radius: 12px; border: 1px solid var(--trait); background: var(--surface);
+  }
 </style>
 <script>
   // La langue : celle choisie avant, sinon celle du navigateur.
   (function () {
+    var p = new URLSearchParams(location.search).get("lang");
+    if (p === "fr" || p === "en") localStorage.setItem("langue", p);
     var l = localStorage.getItem("langue");
     if (l !== "fr" && l !== "en") {
       l = (navigator.language || "fr").toLowerCase().indexOf("fr") === 0 ? "fr" : "en";
@@ -355,8 +380,6 @@
       <span lang="fr">QR code</span><span lang="en">QR code</span>
     </a>
   </div>
-  <p class="installer" lang="fr">Ouvrez l'APK sur le téléphone et autorisez l'installation quand Android le demande. Les mises à jour sont ensuite proposées dans l'application. Pas encore disponible sur le Play Store.</p>
-  <p class="installer" lang="en">Open the APK on the phone and allow the installation when Android asks. Updates are then offered inside the app. Not yet available on the Play Store.</p>
 </div>
 
 <dialog id="qrcode">
@@ -367,6 +390,7 @@
 </dialog>
 
 <nav class="sommaire">
+  <a href="#prise-en-main"><span lang="fr">Prise en main</span><span lang="en">Quick start</span></a>
   <a href="#radio"><span lang="fr">Radio</span><span lang="en">Radio</span></a>
   <a href="#titres"><span lang="fr">Les titres</span><span lang="en">Songs</span></a>
   <a href="#son"><span lang="fr">Le son</span><span lang="en">Sound</span></a>
@@ -379,6 +403,52 @@
 </nav>
 
 <main>
+
+<!-- ============================================================ PRISE EN MAIN -->
+<section id="prise-en-main">
+  <h2 lang="fr">Prise en main rapide</h2>
+  <h2 lang="en">Quick start</h2>
+  <ol class="etapes">
+    <li class="etape">
+      <span class="numero">1</span>
+      <h3 lang="fr">Installer</h3><h3 lang="en">Install</h3>
+      <p lang="fr">Téléchargez <a href="https://github.com/Lestat2Lioncourt/unicorn-radio/releases/latest/download/unicorn-radio.apk">l'APK</a>, ouvrez-le sur le téléphone et autorisez l'installation quand Android le demande. Les mises à jour sont ensuite proposées dans l'application. Pas encore disponible sur le Play Store.</p>
+      <p lang="en">Download <a href="https://github.com/Lestat2Lioncourt/unicorn-radio/releases/latest/download/unicorn-radio.apk">the APK</a>, open it on the phone and allow the installation when Android asks. Updates are then offered inside the app. Not yet available on the Play Store.</p>
+      <img lang="fr" src="images/00-welcome-fr.png" alt="00-welcome-fr.png">
+      <img lang="en" src="images/00-welcome-en.png" alt="00-welcome-en.png">
+    </li>
+    <li class="etape">
+      <span class="numero">2</span>
+      <h3 lang="fr">Trouver une radio</h3><h3 lang="en">Find a station</h3>
+      <p lang="fr">Cliquez sur la loupe, puis tapez un nom, ou choisissez un pays, un style ou une langue.</p>
+      <p lang="en">Tap the magnifier, then type a name, or pick a country, a style or a language.</p>
+      <img lang="fr" src="images/02-recherche-fr.png" alt="02-recherche-fr.png">
+      <img lang="en" src="images/02-recherche-en.png" alt="02-recherche-en.png">
+    </li>
+    <li class="etape">
+      <span class="numero">3</span>
+      <h3 lang="fr">L'écouter</h3><h3 lang="en">Listen</h3>
+      <p lang="fr">Cliquez sur la station : le lecteur apparaît en bas, et la lecture continue écran éteint.</p>
+      <p lang="en">Tap the station: the player shows at the bottom, and playback goes on with the screen off.</p>
+      <img lang="fr" src="images/01-accueil-fr.png" alt="01-accueil-fr.png">
+      <img lang="en" src="images/01-accueil-en.png" alt="01-accueil-en.png">
+    </li>
+    <li class="etape">
+      <span class="numero">4</span>
+      <h3 lang="fr">La garder</h3><h3 lang="en">Keep it</h3>
+      <p lang="fr">Cliquez sur l'étoile pour la mettre dans « Mes favoris ». Un appui long sur la station la range dans un dossier.</p>
+      <p lang="en">Tap the star to put it in “My favourites”. A long press on the station files it in a folder.</p>
+      <img lang="fr" src="images/04-menu-station-fr.png" alt="04-menu-station-fr.png">
+      <img lang="en" src="images/04-menu-station-en.png" alt="04-menu-station-en.png">
+    </li>
+    <li class="etape">
+      <span class="numero">5</span>
+      <h3 lang="fr">Aller plus loin</h3><h3 lang="en">Go further</h3>
+      <p lang="fr">Le menu « … » ouvre le reste : réveil, compte à rebours, enregistrements, égaliseur… Tout est présenté <a href="#radio">plus bas</a>.</p>
+      <p lang="en">The “…” menu opens the rest: alarms, countdowns, recordings, equalizer… Everything is described <a href="#radio">below</a>.</p>
+    </li>
+  </ol>
+</section>
 
 <!-- ============================================================ RADIO -->
 <section id="radio">
