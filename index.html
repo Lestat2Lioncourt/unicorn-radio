@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unicorn-Radio</title>
+<link rel="icon" href="logo.png">
+<style>
+  /* Les couleurs du logo : le bleu profond du fond, le violet et le rose de
+     la crinière, l'or de la corne. */
+  :root {
+    --bleu: #0735d2;
+    --violet: #7b2ff7;
+    --rose: #e94fa8;
+    --or: #f5b82e;
+    --fond: #f3f1fb;
+    --carte: #ffffff;
+    --texte: #1d1b2e;
+    --doux: #5d5a74;
+    --trait: #e4e0f2;
+    --pastille: #ece8fb;
+    --lien: #3d2fd6;
+    --ombre: 0 6px 24px rgba(40, 20, 120, .08), 0 1px 3px rgba(40, 20, 120, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #100e1f;
+      --carte: #1b1830;
+      --texte: #ecebf5;
+      --doux: #a7a3c2;
+      --trait: #2d2950;
+      --pastille: #262244;
+      --lien: #a99cff;
+      --ombre: 0 6px 24px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--texte);
+    background:
+      radial-gradient(1200px 600px at 100% 0%, rgba(233, 79, 168, .10), transparent 60%),
+      radial-gradient(1000px 700px at 0% 30%, rgba(123, 47, 247, .10), transparent 60%),
+      var(--fond);
+    background-attachment: fixed;
+  }
+  /* Une langue à la fois : la classe de <html> choisit. */
+  html.fr [lang="en"], html.en [lang="fr"] { display: none !important; }
+
+  a { color: var(--lien); }
+
+  /* La barre du haut, translucide. */
+  header.barre {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 24px;
+    background: color-mix(in srgb, var(--fond) 78%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--trait);
+  }
+  header.barre img.logo { width: 36px; height: 36px; }
+  header.barre .nom { font-weight: 800; font-size: 20px; flex: 1; letter-spacing: -.01em; }
+  .drapeaux { display: flex; gap: 8px; }
+  .drapeaux button {
+    border: 0; padding: 0; background: none; cursor: pointer;
+    opacity: .35; transition: opacity .15s, transform .15s;
+  }
+  .drapeaux button:hover { opacity: .7; }
+  .drapeaux button.actif { opacity: 1; }
+  .drapeaux svg { width: 30px; height: 20px; display: block; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+
+  /* L'entête : un bandeau aux couleurs du logo. */
+  .entete {
+    position: relative; overflow: hidden;
+    margin: 24px auto 28px; max-width: 1000px;
+    padding: 56px 24px 48px;
+    text-align: center; color: #fff;
+    border-radius: 28px;
+    background:
+      radial-gradient(500px 300px at 85% 10%, rgba(245, 184, 46, .35), transparent 70%),
+      radial-gradient(600px 400px at 10% 100%, rgba(233, 79, 168, .45), transparent 70%),
+      linear-gradient(135deg, var(--bleu) 0%, var(--violet) 100%);
+    box-shadow: 0 20px 50px rgba(7, 53, 210, .25);
+  }
+  .entete img {
+    width: 140px; height: 140px;
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .3));
+  }
+  .entete h1 { font-size: 46px; margin: 14px 0 6px; letter-spacing: -.02em; }
+  .entete p.accroche { font-size: 20px; opacity: .92; margin: 0 auto 28px; max-width: 620px; }
+  .boutons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .boutons a {
+    display: inline-block; padding: 13px 26px; border-radius: 999px;
+    text-decoration: none; font-weight: 700;
+    color: #fff; border: 2px solid rgba(255, 255, 255, .7);
+    transition: transform .15s, background .15s;
+  }
+  .boutons a:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .12); }
+  .boutons a.principal {
+    background: #fff; color: var(--bleu); border-color: #fff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .2);
+  }
+  .boutons a.principal:hover { background: #fff; }
+
+  /* Le sommaire en pastilles. */
+  nav.sommaire {
+    max-width: 1000px; margin: 0 auto 24px; padding: 0 20px;
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  }
+  nav.sommaire a {
+    font-size: 15px; font-weight: 600; padding: 6px 14px; border-radius: 999px;
+    background: var(--pastille); color: var(--texte); text-decoration: none;
+    transition: background .15s, color .15s;
+  }
+  nav.sommaire a:hover { background: var(--violet); color: #fff; }
+
+  /* Chaque section, une carte. */
+  main { max-width: 1000px; margin: 0 auto; padding: 0 20px 40px; }
+  section {
+    background: var(--carte);
+    border: 1px solid var(--trait);
+    border-radius: 22px;
+    box-shadow: var(--ombre);
+    padding: 32px 36px;
+    margin: 0 0 24px;
+  }
+  h2 {
+    font-size: 30px; margin: 0 0 14px; letter-spacing: -.01em;
+    display: flex; align-items: center; gap: 12px;
+  }
+  h2::before {
+    content: ""; width: 6px; height: 28px; border-radius: 3px; flex: none;
+    background: linear-gradient(180deg, var(--rose), var(--violet), var(--bleu));
+  }
+  h3 { font-size: 20px; margin: 28px 0 8px; }
+  p { margin: 0 0 10px; }
+  ul { margin: 0 0 10px; padding-left: 0; list-style: none; }
+  li { margin: 6px 0; padding-left: 22px; position: relative; }
+  li::before {
+    content: ""; position: absolute; left: 4px; top: .62em;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--rose), var(--violet));
+  }
+  code { background: var(--pastille); padding: 1px 6px; border-radius: 6px; font-size: .9em; }
+  .note { color: var(--doux); font-size: 15px; }
+
+  /* Les captures. */
+  .captures {
+    display: flex; flex-wrap: wrap; gap: 22px; margin: 20px 0 8px;
+  }
+  figure { margin: 0; width: 220px; }
+  figure.large { width: 100%; max-width: 640px; }
+  figure img {
+    display: block; width: 100%; height: auto; min-height: 120px;
+    border-radius: 18px; border: 1px solid var(--trait);
+    background: var(--pastille);
+    box-shadow: 0 10px 28px rgba(40, 20, 120, .15);
+    transition: transform .2s;
+  }
+  figure img:hover { transform: translateY(-4px); }
+  figcaption { font-size: 14px; color: var(--doux); margin-top: 8px; text-align: center; }
+
+  footer {
+    padding: 28px 20px 40px; text-align: center; color: var(--doux); font-size: 15px;
+  }
+
+  @media (max-width: 640px) {
+    .entete { margin: 12px 12px 20px; padding: 40px 18px 36px; border-radius: 22px; }
+    .entete h1 { font-size: 36px; }
+    section { padding: 24px 20px; border-radius: 18px; }
+    main { padding: 0 12px 30px; }
+    figure { width: calc(50% - 11px); }
+    figure.large { width: 100%; }
+  }
+
+  /* ---- La palette de l'application : Material 3, le bleu du logo en
+     couleur principale, le bleu de la licorne des notifications en second
+     ton. ---- */
+  :root {
+    --c: #0735d2;
+    --c2: #3d5afe;
+    --fond: #fef7ff;
+    --carte: #ffffff;
+    --surface: #f3edf7;
+    --lilas: #e8def8;
+    --texte: #1d1b20;
+    --doux: #49454f;
+    --trait: #cac4d0;
+    --pastille: #e8def8;
+    --lien: #0735d2;
+    --ombre: 0 4px 18px rgba(29, 27, 32, .07), 0 1px 3px rgba(29, 27, 32, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --c: #8fa4ff;
+      --c2: #5c74ff;
+      --fond: #141218;
+      --carte: #1d1b20;
+      --surface: #211f26;
+      --lilas: #4a4458;
+      --texte: #e6e0e9;
+      --doux: #cac4d0;
+      --trait: #49454f;
+      --pastille: #4a4458;
+      --lien: #a9b8ff;
+      --ombre: 0 4px 18px rgba(0, 0, 0, .35);
+    }
+  }
+
+  #radio          { --icone: "📻"; }
+  #titres         { --icone: "🎵"; }
+  #son            { --icone: "🎚️"; }
+  #enregistrement { --icone: "⏺️"; }
+  #reveil         { --icone: "⏰"; }
+  #cast           { --icone: "📡"; }
+  #podcasts       { --icone: "🎙️"; }
+  #partager       { --icone: "🤝"; }
+  #reste          { --icone: "✨"; }
+  #installer      { --icone: "📲"; }
+
+  body { background: var(--fond); }
+
+  section {
+    position: relative; overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--trait) 60%, transparent);
+    background:
+      radial-gradient(520px 240px at 100% 0%, color-mix(in srgb, var(--lilas) 70%, transparent), transparent 70%),
+      var(--carte);
+  }
+  section::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px;
+    background: linear-gradient(90deg, #0735d2, #3d5afe);
+  }
+  section h2 { color: var(--c); }
+  section h2::before {
+    content: var(--icone);
+    width: 48px; height: 48px; border-radius: 14px;
+    display: grid; place-items: center; font-size: 26px;
+    background: linear-gradient(135deg, #0735d2, #3d5afe);
+    box-shadow: 0 6px 16px rgba(7, 53, 210, .3);
+  }
+  section h3 { color: var(--texte); }
+  section li::before { background: linear-gradient(135deg, #0735d2, #3d5afe); }
+  section a { color: var(--lien); font-weight: 600; }
+  section code { background: var(--lilas); }
+
+  /* Les captures sur le lilas de la ligne en cours dans l'appli. */
+  section .captures {
+    padding: 22px; border-radius: 18px;
+    background: var(--lilas);
+  }
+  section figure img {
+    background: var(--surface);
+    border-color: var(--trait);
+    box-shadow: 0 10px 26px rgba(7, 53, 210, .18);
+  }
+  section figcaption { color: var(--doux); font-weight: 600; }
+
+  /* La section Installer reprend le bandeau du haut. */
+  #installer {
+    color: #fff; border: 0;
+    background:
+      radial-gradient(500px 300px at 90% 0%, rgba(245, 184, 46, .35), transparent 70%),
+      radial-gradient(500px 300px at 0% 100%, rgba(233, 79, 168, .45), transparent 70%),
+      linear-gradient(135deg, var(--bleu), var(--violet));
+  }
+  #installer::before { display: none; }
+  #installer h2 { color: #fff; }
+  #installer h2::before { background: rgba(255, 255, 255, .2); box-shadow: none; }
+  #installer a { color: #fff; text-decoration: underline; }
+
+  /* Le sommaire : des puces lilas, le bleu au survol, comme les puces
+     Material de l'appli. */
+  nav.sommaire a {
+    background: var(--lilas); color: var(--texte);
+    border: 1px solid color-mix(in srgb, var(--trait) 70%, transparent);
+  }
+  nav.sommaire a:hover { background: #0735d2; color: #fff; }
+
+  header.barre { background: color-mix(in srgb, var(--fond) 85%, transparent); }
+
+  /* Le QR code, dans une fenêtre. */
+  dialog#qrcode {
+    border: 0; border-radius: 24px; padding: 28px 28px 22px;
+    max-width: 340px; text-align: center;
+    background: var(--carte); color: var(--texte);
+    box-shadow: 0 24px 60px rgba(7, 53, 210, .35);
+  }
+  dialog#qrcode::backdrop { background: rgba(20, 18, 24, .55); backdrop-filter: blur(4px); }
+  dialog#qrcode img { width: 260px; height: 260px; display: block; margin: 0 auto 14px; border-radius: 12px; background: #fff; }
+  dialog#qrcode p { margin: 0 0 16px; color: var(--doux); }
+  dialog#qrcode button {
+    border: 0; border-radius: 999px; padding: 10px 26px; cursor: pointer;
+    font: inherit; font-weight: 700; color: #fff; background: #0735d2;
+  }
+
+  /* Le bouton pour remonter, toujours en bas à droite. */
+  #enHaut {
+    position: fixed; right: 20px; bottom: 20px; z-index: 20;
+    width: 52px; height: 52px; border-radius: 16px;
+    display: grid; place-items: center;
+    color: #fff; background: linear-gradient(135deg, #0735d2, #3d5afe);
+    box-shadow: 0 8px 22px rgba(7, 53, 210, .4);
+    transition: transform .15s;
+  }
+  #enHaut:hover { transform: translateY(-2px); }
+
+  .entete p.installer { font-size: 14px; opacity: .85; max-width: 560px; margin: 22px auto 0; }
+</style>
+<script>
+  // La langue : celle choisie avant, sinon celle du navigateur.
+  (function () {
+    var l = localStorage.getItem("langue");
+    if (l !== "fr" && l !== "en") {
+      l = (navigator.language || "fr").toLowerCase().indexOf("fr") === 0 ? "fr" : "en";
+    }
+    document.documentElement.className = l;
+    document.documentElement.lang = l;
+  })();
+</script>
+</head>
+<body>
+
+<header class="barre">
+  <img class="logo" src="logo.png" alt="">
+  <span class="nom">Unicorn-Radio</span>
+  <div class="drapeaux">
+    <button type="button" data-langue="fr" title="Français" aria-label="Français">
+      <svg viewBox="0 0 3 2"><rect width="1" height="2" fill="#0055A4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#EF4135"/></svg>
+    </button>
+    <button type="button" data-langue="en" title="English" aria-label="English">
+      <svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0,0L60,40M60,0L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0L60,40M60,0L0,40" stroke="#C8102E" stroke-width="4"/><path d="M30,0V40M0,20H60" stroke="#fff" stroke-width="12"/><path d="M30,0V40M0,20H60" stroke="#C8102E" stroke-width="7"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="entete">
+  <img src="logo.png" alt="">
+  <h1>Unicorn-Radio</h1>
+  <p class="accroche" lang="fr">Radios du web et podcasts pour Android. Gratuite, libre, sans publicité, sans pistage.</p>
+  <p class="accroche" lang="en">Web radios and podcasts for Android. Free, open source, no ads, no tracking.</p>
+  <div class="boutons">
+    <a class="principal" href="https://github.com/Lestat2Lioncourt/unicorn-radio/releases/latest/download/unicorn-radio.apk">
+      <span lang="fr">Télécharger l'APK</span><span lang="en">Download the APK</span>
+    </a>
+    <a href="https://github.com/Lestat2Lioncourt/unicorn-radio">
+      <span lang="fr">Code source</span><span lang="en">Source code</span>
+    </a>
+    <a href="#qrcode" id="ouvrirQr">
+      <span lang="fr">QR code</span><span lang="en">QR code</span>
+    </a>
+  </div>
+  <p class="installer" lang="fr">Ouvrez l'APK sur le téléphone et autorisez l'installation quand Android le demande. Les mises à jour sont ensuite proposées dans l'application. Pas encore disponible sur le Play Store.</p>
+  <p class="installer" lang="en">Open the APK on the phone and allow the installation when Android asks. Updates are then offered inside the app. Not yet available on the Play Store.</p>
+</div>
+
+<dialog id="qrcode">
+  <img src="qrcode.svg" alt="QR code">
+  <p lang="fr">Scannez avec le téléphone pour télécharger l'APK.</p>
+  <p lang="en">Scan with the phone to download the APK.</p>
+  <button type="button" id="fermerQr"><span lang="fr">Fermer</span><span lang="en">Close</span></button>
+</dialog>
+
+<nav class="sommaire">
+  <a href="#radio"><span lang="fr">Radio</span><span lang="en">Radio</span></a>
+  <a href="#titres"><span lang="fr">Les titres</span><span lang="en">Songs</span></a>
+  <a href="#son"><span lang="fr">Le son</span><span lang="en">Sound</span></a>
+  <a href="#enregistrement"><span lang="fr">Enregistrement</span><span lang="en">Recording</span></a>
+  <a href="#reveil"><span lang="fr">Alarmes</span><span lang="en">Alarms</span></a>
+  <a href="#cast"><span lang="fr">Cast et Android Auto</span><span lang="en">Cast and Android Auto</span></a>
+  <a href="#podcasts"><span lang="fr">Podcasts</span><span lang="en">Podcasts</span></a>
+  <a href="#partager"><span lang="fr">Partager</span><span lang="en">Sharing</span></a>
+  <a href="#reste"><span lang="fr">Et aussi</span><span lang="en">And more</span></a>
+</nav>
+
+<main>
+
+<!-- ============================================================ RADIO -->
+<section id="radio">
+  <h2 lang="fr">Radio</h2>
+  <h2 lang="en">Radio</h2>
+
+  <div lang="fr">
+    <p>Plus de 50 000 stations de l'annuaire libre <a href="https://www.radio-browser.info/">Radio Browser</a>.<br>
+    Recherche par nom, pays, style ou langue, au clavier ou à la voix.<br>
+    Les doublons de recherche sont fusionnés, la meilleure qualité reste.</p>
+    <ul>
+      <li>Chercher le nom d'un réseau de radios donne toutes ses chaînes d'un coup, et autant de genres musicaux où choisir : Radio Caprice, par exemple, en propose plus de 150.</li>
+      <li>L'étoile met une station dans « Mes favoris » ; les dossiers se rangent sur plusieurs niveaux.</li>
+      <li>« Ranger les N dans… » met tout le résultat d'une recherche dans un dossier, en décochant ce qu'on ne veut pas.</li>
+      <li>Précédent et suivant parcourent la liste, en boucle.</li>
+      <li>La lecture continue en arrière-plan, avec le titre en cours dans la notification, sur l'écran de verrouillage et aux boutons du casque.</li>
+      <li>Elle joue ce que les navigateurs refusent désormais : les flux <code>http</code>, l'AAC brut, le HLS.</li>
+      <li>À l'ouverture, la dernière station écoutée attend, un clic la relance.</li>
+    </ul>
+  </div>
+  <div lang="en">
+    <p>More than 50,000 stations from the free <a href="https://www.radio-browser.info/">Radio Browser</a> directory.<br>
+    Search by name, country, style or language, by keyboard or by voice.<br>
+    Duplicate search results are merged, the best quality stays.</p>
+    <ul>
+      <li>Searching for the name of a radio network brings up all its channels at once, and as many music genres to choose from: Radio Caprice, for example, offers more than 150.</li>
+      <li>The star puts a station in “My favourites”; folders nest on several levels.</li>
+      <li>“File all N under…” puts a whole search result in a folder, unticking what you don't want.</li>
+      <li>Previous and next go through the list, looping.</li>
+      <li>Playback goes on in the background, with the current track in the notification, on the lock screen and with the headset buttons.</li>
+      <li>It plays what browsers now refuse: <code>http</code> streams, raw AAC, HLS.</li>
+      <li>On opening, the last station played is waiting; one tap starts it again.</li>
+    </ul>
+  </div>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/00-welcome-fr.png" alt="00-welcome-fr.png">
+      <img lang="en" src="images/00-welcome-en.png" alt="00-welcome-en.png">
+      <figcaption><span lang="fr">Au premier lancement</span><span lang="en">On first launch</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/01-accueil-fr.png" alt="01-accueil-fr.png">
+      <img lang="en" src="images/01-accueil-en.png" alt="01-accueil-en.png">
+      <figcaption><span lang="fr">Mes favoris, une station en écoute</span><span lang="en">My favourites, a station playing</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/02-recherche-fr.png" alt="02-recherche-fr.png">
+      <img lang="en" src="images/02-recherche-en.png" alt="02-recherche-en.png">
+      <figcaption><span lang="fr">La recherche dans l'annuaire</span><span lang="en">Searching the directory</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/03-dossiers-fr.png" alt="03-dossiers-fr.png">
+      <img lang="en" src="images/03-dossiers-en.png" alt="03-dossiers-en.png">
+      <figcaption><span lang="fr">Les dossiers</span><span lang="en">Folders</span></figcaption>
+    </figure>
+  </div>
+
+  <h3 lang="fr">Le menu d'une station</h3>
+  <h3 lang="en">A station's menu</h3>
+  <p lang="fr">Un appui long sur une station, ou sur le lecteur pendant qu'elle joue : ranger dans un dossier, déplacer, ouvrir le site de la station, copier l'adresse du flux, voir les styles qu'elle déclare, l'enregistrer. Une station qui ne démarre plus peut être retrouvée dans l'annuaire.</p>
+  <p lang="en">A long press on a station, or on the player while it plays: put it in a folder, move it, open the station's website, copy the stream address, see the styles it declares, record it. A station that no longer starts can be found again in the directory.</p>
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/04-menu-station-fr.png" alt="04-menu-station-fr.png">
+      <img lang="en" src="images/04-menu-station-en.png" alt="04-menu-station-en.png">
+      <figcaption><span lang="fr">Le menu d'une station</span><span lang="en">A station's menu</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/10-minuterie-fr.png" alt="10-minuterie-fr.png">
+      <img lang="en" src="images/10-minuterie-en.png" alt="10-minuterie-en.png">
+      <figcaption><span lang="fr">La minuterie d'extinction</span><span lang="en">The sleep timer</span></figcaption>
+    </figure>
+  </div>
+  <p lang="fr">La minuterie d'extinction, de 15 à 90 minutes, baisse le son en douceur pendant la dernière minute. Le haut-parleur du lecteur coupe le son sans arrêter la lecture.</p>
+  <p lang="en">The sleep timer, from 15 to 90 minutes, fades the sound out during the last minute. The player's speaker icon mutes the sound without stopping playback.</p>
+</section>
+
+<!-- ============================================================ TITRES -->
+<section id="titres">
+  <h2 lang="fr">Les titres</h2>
+  <h2 lang="en">Songs</h2>
+
+  <div lang="fr">
+    <ul>
+      <li>Le titre annoncé par la station s'affiche dans le lecteur ; le cœur l'aime.</li>
+      <li>Un clic sur le lecteur ouvre « Précédemment » : les titres déjà passés, avec leur heure, à aimer d'un clic.</li>
+      <li>« Titres aimés » : les retrouver, les partager, les copier, ou les chercher dans une appli de musique installée (Deezer, Spotify, YouTube Music, Qobuz…) ou sur le web.</li>
+      <li>Une station qui n'annonce pas ses titres : une loupe remplace le cœur et lance Shazam, s'il est installé. Au casque, Android demande d'autoriser Shazam à écouter le son du téléphone.</li>
+      <li>L'appui long sur le lecteur propose aussi « Chercher le titre… » et « Identifier avec Shazam ».</li>
+    </ul>
+  </div>
+  <div lang="en">
+    <ul>
+      <li>The track announced by the station shows in the player; the heart likes it.</li>
+      <li>A tap on the player opens “Previously”: the tracks already played, with their time, to like with a tap.</li>
+      <li>“Liked titles”: find them again, share them, copy them, or search them in an installed music app (Deezer, Spotify, YouTube Music, Qobuz…) or on the web.</li>
+      <li>A station that doesn't announce its tracks: a magnifier replaces the heart and starts Shazam, if it is installed. With headphones, Android asks to let Shazam listen to the phone's sound.</li>
+      <li>The long press on the player also offers “Search the title…” and “Identify with Shazam”.</li>
+    </ul>
+  </div>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/05-precedemment-fr.png" alt="05-precedemment-fr.png">
+      <img lang="en" src="images/05-precedemment-en.png" alt="05-precedemment-en.png">
+      <figcaption><span lang="fr">Précédemment</span><span lang="en">Previously</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/06-titres-aimes-fr.png" alt="06-titres-aimes-fr.png">
+      <img lang="en" src="images/06-titres-aimes-en.png" alt="06-titres-aimes-en.png">
+      <figcaption><span lang="fr">Les titres aimés</span><span lang="en">Liked titles</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/07-chercher-dans-fr.png" alt="07-chercher-dans-fr.png">
+      <img lang="en" src="images/07-chercher-dans-en.png" alt="07-chercher-dans-en.png">
+      <figcaption><span lang="fr">Chercher dans une appli de musique</span><span lang="en">Search in a music app</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/08-loupe-shazam-fr.png" alt="08-loupe-shazam-fr.png">
+      <img lang="en" src="images/08-loupe-shazam-en.png" alt="08-loupe-shazam-en.png">
+      <figcaption><span lang="fr">La loupe à la place du cœur</span><span lang="en">The magnifier instead of the heart</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/09-menu-lecteur-fr.png" alt="09-menu-lecteur-fr.png">
+      <img lang="en" src="images/09-menu-lecteur-en.png" alt="09-menu-lecteur-en.png">
+      <figcaption><span lang="fr">Chercher ou identifier le titre</span><span lang="en">Search or identify the track</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ SON -->
+<section id="son">
+  <h2 lang="fr">Le son</h2>
+  <h2 lang="en">Sound</h2>
+
+  <div lang="fr">
+    <ul>
+      <li>Un égaliseur à dix bandes, avec sa courbe, des préréglages et les siens sous un nom, et un gain de −12 à +12 dB.</li>
+      <li>Un réglage propre à une station, qui revient dès qu'elle rejoue.</li>
+      <li>Un spectre sous le lecteur, dont on choisit les formes et les couleurs.</li>
+      <li>Le mode télé, lisible depuis le canapé : logo, nom, titre et heure en grand, en plein écran. Sur un écran branché au téléphone, il s'affiche là-bas.</li>
+    </ul>
+  </div>
+  <div lang="en">
+    <ul>
+      <li>A ten-band equalizer, with its curve, presets and your own under a name, and a gain from −12 to +12 dB.</li>
+      <li>A setting for one station only, back as soon as it plays again.</li>
+      <li>A spectrum under the player, with shapes and colours of your choice.</li>
+      <li>TV mode, readable from the couch: logo, name, track and time in large, full screen. On a screen connected to the phone, it shows there.</li>
+    </ul>
+  </div>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/11-egaliseur-fr.png" alt="11-egaliseur-fr.png">
+      <img lang="en" src="images/11-egaliseur-en.png" alt="11-egaliseur-en.png">
+      <figcaption><span lang="fr">L'égaliseur</span><span lang="en">The equalizer</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/12-spectre-fr.png" alt="12-spectre-fr.png">
+      <img lang="en" src="images/12-spectre-en.png" alt="12-spectre-en.png">
+      <figcaption><span lang="fr">Le spectre</span><span lang="en">The spectrum</span></figcaption>
+    </figure>
+    <figure class="large">
+      <img lang="fr" src="images/13-mode-tele-fr.png" alt="13-mode-tele-fr.png">
+      <img lang="en" src="images/13-mode-tele-en.png" alt="13-mode-tele-en.png">
+      <figcaption><span lang="fr">Le mode télé</span><span lang="en">TV mode</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ ENREGISTREMENT -->
+<section id="enregistrement">
+  <h2 lang="fr">Enregistrement</h2>
+  <h2 lang="en">Recording</h2>
+
+  <div lang="fr">
+    <ul>
+      <li>« Enregistrer » dans le menu d'une station : l'enregistrement commence tout de suite, un point rouge le signale.</li>
+      <li>« Mes programmations » : enregistrer une station à l'heure dite, certains jours, chaque semaine si on veut, comme un magnétoscope. Le téléphone peut être en veille.</li>
+      <li>Les fichiers vont dans Musique/Unicorn-Radio, sans perte de qualité, jusqu'à quatre heures. On les écoute dans l'application, et le bouton stop revient au direct.</li>
+      <li>Une coupure de réseau est reprise toute seule, et signalée dans « Mes enregistrements ».</li>
+      <li>On peut écouter une autre station pendant un enregistrement.</li>
+      <li>La fin d'un enregistrement arrive aussi sur le bracelet ou la montre.</li>
+    </ul>
+    <p class="note">Les flux HLS ne s'enregistrent pas encore. Android 10 ou plus récent.</p>
+  </div>
+  <div lang="en">
+    <ul>
+      <li>“Record” in a station's menu: recording starts right away, shown by a red dot.</li>
+      <li>“My scheduled recordings”: record a station at a set time, on chosen days, every week if you like, like a VCR. The phone can be asleep.</li>
+      <li>Files go to Music/Unicorn-Radio, with no loss of quality, up to four hours. You play them in the app, and the stop button goes back to live.</li>
+      <li>A network cut is resumed automatically and reported in “My recordings”.</li>
+      <li>You can listen to another station while recording.</li>
+      <li>The end of a recording also reaches the wristband or watch.</li>
+    </ul>
+    <p class="note">HLS streams can't be recorded yet. Android 10 or later.</p>
+  </div>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/14-enregistrement-en-cours-fr.png" alt="14-enregistrement-en-cours-fr.png">
+      <img lang="en" src="images/14-enregistrement-en-cours-en.png" alt="14-enregistrement-en-cours-en.png">
+      <figcaption><span lang="fr">Un enregistrement en cours</span><span lang="en">A recording in progress</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/15-notification-enregistrement-fr.png" alt="15-notification-enregistrement-fr.png">
+      <img lang="en" src="images/15-notification-enregistrement-en.png" alt="15-notification-enregistrement-en.png">
+      <figcaption><span lang="fr">Sa notification</span><span lang="en">Its notification</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/16-mes-enregistrements-fr.png" alt="16-mes-enregistrements-fr.png">
+      <img lang="en" src="images/16-mes-enregistrements-en.png" alt="16-mes-enregistrements-en.png">
+      <figcaption><span lang="fr">Mes enregistrements</span><span lang="en">My recordings</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/17-mes-programmations-fr.png" alt="17-mes-programmations-fr.png">
+      <img lang="en" src="images/17-mes-programmations-en.png" alt="17-mes-programmations-en.png">
+      <figcaption><span lang="fr">Mes programmations</span><span lang="en">My scheduled recordings</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/18-programmation-fr.png" alt="18-programmation-fr.png">
+      <img lang="en" src="images/18-programmation-en.png" alt="18-programmation-en.png">
+      <figcaption><span lang="fr">Une programmation</span><span lang="en">A scheduled recording</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/19-lecture-enregistrement-fr.png" alt="19-lecture-enregistrement-fr.png">
+      <img lang="en" src="images/19-lecture-enregistrement-en.png" alt="19-lecture-enregistrement-en.png">
+      <figcaption><span lang="fr">Écouter un enregistrement</span><span lang="en">Playing a recording</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ REVEIL -->
+<section id="reveil">
+  <h2 lang="fr">Réveil et compte à rebours</h2>
+  <h2 lang="en">Alarms and countdowns</h2>
+
+  <div lang="fr">
+    <ul>
+      <li>Autant de réveils qu'on veut, chacun avec son nom, son heure, ses jours, sa station ou une sonnerie du téléphone, et un volume progressif.</li>
+      <li>La station démarre deux minutes avant l'heure, en muet, le temps de passer sa publicité.</li>
+      <li>Une radio de secours si la station ne joue pas, puis la sonnerie du téléphone.</li>
+      <li>« Si jour férié » : comme d'habitude, ne pas sonner, ou sonner aussi (jours fériés français).</li>
+      <li>À l'heure dite, l'écran s'allume avec « Écouter », « Arrêter », « +1 min » et « +10 min ».</li>
+      <li>Des comptes à rebours, et le prochain réveil dans les notifications, avec « Ne pas sonner cette fois ».</li>
+      <li>Sur un bracelet ou une montre reliés au téléphone : le réveil et le compte à rebours qui sonnent y arrivent, avec une vibration toutes les 3 secondes pendant 10 minutes au plus. L'option « Bracelet » l'active, réveil par réveil.</li>
+    </ul>
+  </div>
+  <div lang="en">
+    <ul>
+      <li>As many alarms as you like, each with its name, time, days, station or a phone ringtone, and a progressive volume.</li>
+      <li>The station starts two minutes early, muted, to get past its ads.</li>
+      <li>A backup radio if the station doesn't play, then the phone ringtone.</li>
+      <li>“On public holidays”: as usual, don't ring, or ring too (French public holidays).</li>
+      <li>At the set time, the screen lights up with “Listen”, “Stop”, “+1 min” and “+10 min”.</li>
+      <li>Countdowns, and the next alarm in the notifications, with “Skip this time”.</li>
+      <li>On a wristband or watch linked to the phone: a ringing alarm or countdown reaches it, vibrating every 3 seconds for up to 10 minutes. The “Wristband” option turns it on, alarm by alarm.</li>
+    </ul>
+  </div>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/20-reveils-fr.png" alt="20-reveils-fr.png">
+      <img lang="en" src="images/20-reveils-en.png" alt="20-reveils-en.png">
+      <figcaption><span lang="fr">Les réveils</span><span lang="en">Alarms</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/21-reglage-reveil-fr.png" alt="21-reglage-reveil-fr.png">
+      <img lang="en" src="images/21-reglage-reveil-en.png" alt="21-reglage-reveil-en.png">
+      <figcaption><span lang="fr">Régler un réveil</span><span lang="en">Setting an alarm</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/22-ecran-reveil-fr.png" alt="22-ecran-reveil-fr.png">
+      <img lang="en" src="images/22-ecran-reveil-en.png" alt="22-ecran-reveil-en.png">
+      <figcaption><span lang="fr">L'écran du réveil</span><span lang="en">The alarm screen</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/23-comptes-a-rebours-fr.png" alt="23-comptes-a-rebours-fr.png">
+      <img lang="en" src="images/23-comptes-a-rebours-en.png" alt="23-comptes-a-rebours-en.png">
+      <figcaption><span lang="fr">Les comptes à rebours</span><span lang="en">Countdowns</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/24-notifications-programmees-fr.png" alt="24-notifications-programmees-fr.png">
+      <img lang="en" src="images/24-notifications-programmees-en.png" alt="24-notifications-programmees-en.png">
+      <figcaption><span lang="fr">Ce qui est programmé</span><span lang="en">What's scheduled</span></figcaption>
+    </figure>
+  </div>
+
+  <h3 lang="fr">Les autorisations</h3>
+  <h3 lang="en">Permissions</h3>
+  <div lang="fr">
+    <p>Pour sonner à l'heure et allumer l'écran en plein écran, le réveil a besoin de plusieurs autorisations d'Android : notifications, alarmes exactes, plein écran, batterie, et sur les Xiaomi le démarrage automatique et les autres autorisations. L'écran « Autorisations », dans Configuration, les liste toutes avec leur état ; un clic sur une ligne ouvre le bon réglage. Il s'ouvre aussi de lui-même après le premier réveil programmé.</p>
+    <p>Une mise à jour d'Android, ou de l'application elle-même sur certains téléphones (Xiaomi HyperOS), peut retirer l'autorisation du plein écran sans prévenir. Tant qu'un réveil est en marche et qu'elle manque, l'application le dit à chaque ouverture, et les listes de réveils commencent par une ligne « ⚠ L'écran ne s'allumera pas au réveil » : cliquez dessus et activez l'interrupteur.</p>
+  </div>
+  <div lang="en">
+    <p>To ring on time and light up the screen full screen, the alarm needs several Android permissions: notifications, exact alarms, full screen, battery, and on Xiaomi phones autostart and the other permissions. The “Permissions” screen, under Settings, lists them all with their state; a tap on a line opens the right setting. It also opens by itself after the first alarm is set.</p>
+    <p>An update of Android, or of the app itself on some phones (Xiaomi HyperOS), can withdraw the full-screen permission silently. While an alarm is on and it is missing, the app says so each time it opens, and the alarm lists start with a line “⚠ The screen won't light up when the alarm rings”: tap it and turn the switch on.</p>
+  </div>
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/38-autorisations-fr.png" alt="38-autorisations-fr.png">
+      <img lang="en" src="images/38-autorisations-en.png" alt="38-autorisations-en.png">
+      <figcaption><span lang="fr">Les autorisations</span><span lang="en">Permissions</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ CAST -->
+<section id="cast">
+  <h2 lang="fr">Cast et Android Auto</h2>
+  <h2 lang="en">Cast and Android Auto</h2>
+
+  <h3 lang="fr">Cast</h3>
+  <h3 lang="en">Cast</h3>
+  <p lang="fr">Le bouton Cast de la barre envoie la radio sur une enceinte ou une TV compatible Chromecast. L'enceinte va chercher le flux elle-même : le téléphone devient une télécommande, et on peut même couper son wifi. Pendant le cast, l'égaliseur et le spectre sont désactivés ; le réveil sonne toujours sur le téléphone.</p>
+  <p lang="en">The Cast button in the bar sends the radio to a Chromecast-enabled speaker or TV. The speaker fetches the stream itself: the phone becomes a remote control, and you can even turn off its wifi. While casting, the equalizer and the spectrum are disabled; the alarm still rings on the phone.</p>
+
+  <h3 lang="fr">Android Auto (bêta)</h3>
+  <h3 lang="en">Android Auto (beta)</h3>
+  <p lang="fr">Mes favoris, mes dossiers, mes podcasts et la recherche, au clavier ou à la voix, sur l'écran de la voiture. Android Auto cache les applications installées hors du Play Store : il faut l'autoriser une fois, <a href="https://github.com/Lestat2Lioncourt/unicorn-radio/blob/main/docs/android-auto.md">comme expliqué ici</a>.</p>
+  <p lang="en">My favourites, my folders, my podcasts and search, by keyboard or by voice, on the car screen. Android Auto hides apps installed outside the Play Store: allow it once, <a href="https://github.com/Lestat2Lioncourt/unicorn-radio/blob/main/docs/android-auto.md">as explained here</a>.</p>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/25-cast-choix-fr.png" alt="25-cast-choix-fr.png">
+      <img lang="en" src="images/25-cast-choix-en.png" alt="25-cast-choix-en.png">
+      <figcaption><span lang="fr">Choisir l'enceinte</span><span lang="en">Choosing the speaker</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/26-cast-en-cours-fr.png" alt="26-cast-en-cours-fr.png">
+      <img lang="en" src="images/26-cast-en-cours-en.png" alt="26-cast-en-cours-en.png">
+      <figcaption><span lang="fr">Pendant le cast</span><span lang="en">While casting</span></figcaption>
+    </figure>
+    <figure class="large">
+      <img lang="fr" src="images/27-android-auto-fr.png" alt="27-android-auto-fr.png">
+      <img lang="en" src="images/27-android-auto-en.png" alt="27-android-auto-en.png">
+      <figcaption><span lang="fr">Dans Android Auto</span><span lang="en">In Android Auto</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ PODCASTS -->
+<section id="podcasts">
+  <h2 lang="fr">Podcasts</h2>
+  <h2 lang="en">Podcasts</h2>
+
+  <div lang="fr">
+    <ul>
+      <li>Chercher dans l'annuaire d'Apple Podcasts, ou coller l'adresse d'un flux ; suivre ses podcasts d'une étoile.</li>
+      <li>Les épisodes rangés par date, une recherche dans les épisodes, affichés dès que le flux commence à arriver.</li>
+      <li>Une liste de lecture qui enchaîne les épisodes, et la reprise là où l'on s'était arrêté.</li>
+      <li>Télécharger un épisode pour l'écouter sans réseau ; la vitesse de 0,75× à 2× ; reculer de 15 s, avancer de 30 s.</li>
+      <li>Importer et exporter ses abonnements en OPML.</li>
+    </ul>
+  </div>
+  <div lang="en">
+    <ul>
+      <li>Search the Apple Podcasts directory, or paste a feed address; follow your podcasts with a star.</li>
+      <li>Episodes grouped by date, a search inside episodes, shown as soon as the feed starts arriving.</li>
+      <li>A play queue that chains episodes, and resuming where you left off.</li>
+      <li>Download an episode to listen offline; speed from 0.75× to 2×; back 15 s, forward 30 s.</li>
+      <li>Import and export your subscriptions as OPML.</li>
+    </ul>
+  </div>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/28-podcasts-recherche-fr.png" alt="28-podcasts-recherche-fr.png">
+      <img lang="en" src="images/28-podcasts-recherche-en.png" alt="28-podcasts-recherche-en.png">
+      <figcaption><span lang="fr">Chercher un podcast</span><span lang="en">Searching for a podcast</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/29-podcast-episodes-fr.png" alt="29-podcast-episodes-fr.png">
+      <img lang="en" src="images/29-podcast-episodes-en.png" alt="29-podcast-episodes-en.png">
+      <figcaption><span lang="fr">Les épisodes par date</span><span lang="en">Episodes by date</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/30-liste-de-lecture-fr.png" alt="30-liste-de-lecture-fr.png">
+      <img lang="en" src="images/30-liste-de-lecture-en.png" alt="30-liste-de-lecture-en.png">
+      <figcaption><span lang="fr">La liste de lecture</span><span lang="en">The play queue</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/31-lecteur-episode-fr.png" alt="31-lecteur-episode-fr.png">
+      <img lang="en" src="images/31-lecteur-episode-en.png" alt="31-lecteur-episode-en.png">
+      <figcaption><span lang="fr">Le lecteur d'un épisode</span><span lang="en">The episode player</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ PARTAGER -->
+<section id="partager">
+  <h2 lang="fr">Partager et garder</h2>
+  <h2 lang="en">Share and keep</h2>
+
+  <div lang="fr">
+    <ul>
+      <li>Échanger ses radios avec un téléphone proche, en Bluetooth, sans Internet ; celui qui reçoit voit qui envoie et accepte ou refuse. Un dossier peut partir seul.</li>
+      <li>Exporter ses radios et ses podcasts dans un fichier, en importer un : rien n'est effacé ni doublé.</li>
+      <li>La sauvegarde automatique, réécrite à chaque changement, de préférence dans un espace en ligne.</li>
+      <li>L'invitation : un QR code pour donner l'application à quelqu'un, ou le lien à envoyer.</li>
+    </ul>
+  </div>
+  <div lang="en">
+    <ul>
+      <li>Swap your radios with a nearby phone, over Bluetooth, without Internet; the receiver sees who is sending and accepts or declines. A folder can go on its own.</li>
+      <li>Export your radios and podcasts to a file, import one: nothing is erased or duplicated.</li>
+      <li>Automatic backup, rewritten at each change, preferably to an online storage.</li>
+      <li>The invitation: a QR code to give the app to someone, or the link to send.</li>
+    </ul>
+  </div>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/32-echanger-proche-fr.png" alt="32-echanger-proche-fr.png">
+      <img lang="en" src="images/32-echanger-proche-en.png" alt="32-echanger-proche-en.png">
+      <figcaption><span lang="fr">Échanger avec un téléphone proche</span><span lang="en">Swap with a nearby phone</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/33-invitation-fr.png" alt="33-invitation-fr.png">
+      <img lang="en" src="images/33-invitation-en.png" alt="33-invitation-en.png">
+      <figcaption><span lang="fr">L'invitation</span><span lang="en">The invitation</span></figcaption>
+    </figure>
+    <figure>
+      <img lang="fr" src="images/34-menu-fr.png" alt="34-menu-fr.png">
+      <img lang="en" src="images/34-menu-en.png" alt="34-menu-en.png">
+      <figcaption><span lang="fr">Le menu</span><span lang="en">The menu</span></figcaption>
+    </figure>
+  </div>
+
+  <h3 lang="fr">Le serveur</h3>
+  <h3 lang="en">The server</h3>
+  <p lang="fr">« Serveur… », dans Configuration, relie le téléphone à Unicorn-Studio, une application de bureau qui n'est pas encore publiée. Elle sera disponible sur Windows, macOS et Linux, et synchronisera la configuration entre l'application mobile et l'application de bureau. Unicorn-Radio et Unicorn-Studio sont deux applications indépendantes, qui n'ont pas besoin l'une de l'autre mais peuvent se synchroniser.</p>
+  <p lang="en">“Server…”, under Settings, links the phone to Unicorn-Studio, a desktop app that is not published yet. It will be available on Windows, macOS and Linux, and will keep the configuration in sync between the mobile app and the desktop app. Unicorn-Radio and Unicorn-Studio are two independent apps that don't need each other but can sync.</p>
+</section>
+
+<!-- ============================================================ LE RESTE -->
+<section id="reste">
+  <h2 lang="fr">Et aussi</h2>
+  <h2 lang="en">And more</h2>
+
+  <div lang="fr">
+    <ul>
+      <li>Un widget pour l'écran d'accueil : ce qui joue, le titre, précédent, lecture, suivant.</li>
+      <li>L'écran en paysage, la liste sur toute la hauteur.</li>
+      <li>Une lecture coupée par le réseau repart seule quand il revient.</li>
+      <li>Français et anglais, d'un clic sur les drapeaux.</li>
+      <li>Les mises à jour proposées dans l'application, installées par-dessus la précédente.</li>
+      <li>Sans compte, sans identifiant, sans collecte.</li>
+    </ul>
+  </div>
+  <div lang="en">
+    <ul>
+      <li>A home screen widget: what's playing, the track, previous, play, next.</li>
+      <li>Landscape screen, with the list over the full height.</li>
+      <li>Playback cut by the network starts again by itself when it comes back.</li>
+      <li>French and English, with a tap on the flags.</li>
+      <li>Updates offered in the app, installed over the previous one.</li>
+      <li>No account, no login, no data collection.</li>
+    </ul>
+  </div>
+
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/35-widget-fr.png" alt="35-widget-fr.png">
+      <img lang="en" src="images/35-widget-en.png" alt="35-widget-en.png">
+      <figcaption><span lang="fr">Le widget</span><span lang="en">The widget</span></figcaption>
+    </figure>
+    <figure class="large">
+      <img lang="fr" src="images/36-paysage-fr.png" alt="36-paysage-fr.png">
+      <img lang="en" src="images/36-paysage-en.png" alt="36-paysage-en.png">
+      <figcaption><span lang="fr">En paysage</span><span lang="en">Landscape</span></figcaption>
+    </figure>
+  </div>
+
+  <h3 lang="fr">Les logos des fêtes</h3>
+  <h3 lang="en">Holiday logos</h3>
+  <p lang="fr">La licorne change de tenue 25 fois dans l'année : Noël, le nouvel an, Pâques, Halloween, les quatre saisons, la fête de la musique, la journée mondiale de la radio, et bien d'autres. Le logo change dans la barre, sur le lecteur quand la station n'a pas de logo, et dans les notifications. Un clic l'ouvre en grand ; un appui long montre tous les logos, chacun avec un texte sur l'histoire de sa fête.</p>
+  <p lang="en">The unicorn changes outfits 25 times a year: Christmas, New Year, Easter, Halloween, the four seasons, the Fête de la musique, World Radio Day, and many more. The logo changes in the bar, on the player when the station has no logo, and in the notifications. A tap opens it in large; a long press shows all the logos, each with a text on the story of its holiday.</p>
+  <div class="captures">
+    <figure>
+      <img lang="fr" src="images/37-logos-fetes-fr.png" alt="37-logos-fetes-fr.png">
+      <img lang="en" src="images/37-logos-fetes-en.png" alt="37-logos-fetes-en.png">
+      <figcaption><span lang="fr">Les logos des fêtes</span><span lang="en">Holiday logos</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+
+</main>
+
+
+<a href="#" id="enHaut" aria-label="Haut de la page / Top of page" title="↑">
+  <svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z" fill="currentColor"/></svg>
+</a>
+<footer>
+  © 2026 Lestat2Lioncourt ·
+  <span lang="fr">Licence</span><span lang="en">Licence</span>
+  <a href="https://github.com/Lestat2Lioncourt/unicorn-radio/blob/main/LICENSE">GPL-3.0</a> ·
+  <a href="https://github.com/Lestat2Lioncourt/unicorn-radio/releases"><span lang="fr">Historique des versions</span><span lang="en">Release history</span></a>
+</footer>
+
+<script>
+  var qr = document.getElementById("qrcode");
+  document.getElementById("ouvrirQr").addEventListener("click", function (e) {
+    e.preventDefault(); qr.showModal();
+  });
+  document.getElementById("fermerQr").addEventListener("click", function () { qr.close(); });
+  qr.addEventListener("click", function (e) { if (e.target === qr) qr.close(); });
+  function choisir(l) {
+    document.documentElement.className = l;
+    document.documentElement.lang = l;
+    localStorage.setItem("langue", l);
+    document.querySelectorAll(".drapeaux button").forEach(function (b) {
+      b.classList.toggle("actif", b.dataset.langue === l);
+    });
+  }
+  document.querySelectorAll(".drapeaux button").forEach(function (b) {
+    b.addEventListener("click", function () { choisir(b.dataset.langue); });
+  });
+  choisir(document.documentElement.className);
+</script>
+</body>
+</html>
