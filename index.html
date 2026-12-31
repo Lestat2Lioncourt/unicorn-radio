@@ -346,6 +346,10 @@
     display: block; max-width: 96vw; max-height: 92vh; width: auto; height: auto;
     border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
   }
+
+  ol.etapes .suite { display: flex; flex-direction: column; gap: 8px; }
+  ol.etapes .suite img { margin-top: 0; }
+  ol.etapes .suite img:first-child, ol.etapes .suite img:nth-child(2) { margin-top: 10px; }
 </style>
 <script>
   // La langue : celle choisie avant, sinon celle du navigateur.
@@ -454,10 +458,16 @@
     <li class="etape">
       <span class="numero">4</span>
       <h3 lang="fr">La garder</h3><h3 lang="en">Keep it</h3>
-      <p lang="fr">Cliquez sur l'étoile pour la mettre dans « Mes favoris ». Un appui long sur la station la range dans un dossier.</p>
-      <p lang="en">Tap the star to put it in “My favourites”. A long press on the station files it in a folder.</p>
-      <img lang="fr" src="images/04-menu-station-fr.png" alt="04-menu-station-fr.png">
-      <img lang="en" src="images/04-menu-station-en.png" alt="04-menu-station-en.png">
+      <p lang="fr">Cliquez sur l'étoile pour la mettre dans « Mes favoris ». Un appui long sur la station, puis « Ranger dans… », la range dans un dossier, nouveau ou existant.</p>
+      <p lang="en">Tap the star to put it in “My favourites”. A long press on the station, then “File under…”, puts it in a folder, new or existing.</p>
+      <div class="suite">
+        <img lang="fr" src="images/04-menu-station-fr.png" alt="04-menu-station-fr.png">
+        <img lang="en" src="images/04-menu-station-en.png" alt="04-menu-station-en.png">
+        <img lang="fr" src="images/02c-recherche-fr.png" alt="02c-recherche-fr.png">
+        <img lang="en" src="images/02c-recherche-en.png" alt="02c-recherche-en.png">
+        <img lang="fr" src="images/02d-recherche-fr.png" alt="02d-recherche-fr.png">
+        <img lang="en" src="images/02d-recherche-en.png" alt="02d-recherche-en.png">
+      </div>
     </li>
     <li class="etape">
       <span class="numero">5</span>
